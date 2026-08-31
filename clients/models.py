@@ -15,8 +15,19 @@ class Clients(models.Model):
         db_table = 'Clients'
 
 class Patients(models.Model):
-    SPECIES_CHOICES = [('cat','cat'),('dog','dog'),('parrot','parrot'),('other','other')]
-    SEX_CHOICES = [('M','M'),('F','F'),('H','H'),('U','U'),('N','N')]
+    SPECIES_CHOICES = [
+        ('cat', 'Кошка'),
+        ('dog', 'Собака'),
+        ('parrot', 'Попугай'),
+        ('other', 'Другое'),
+    ]
+    SEX_CHOICES = [
+        ('M', 'Мужской'),
+        ('F', 'Женский'),
+        ('H', 'Гермафродит'),
+        ('U', 'Неизвестно'),
+        ('N', 'Не указан'),
+    ]
     client = models.ForeignKey(Clients, on_delete=models.CASCADE, db_column='id_client')
     name = models.CharField(max_length=50)
     species = models.CharField(max_length=50, choices=SPECIES_CHOICES)

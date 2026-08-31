@@ -1,3 +1,15 @@
+
 {
+
     "python-envs.pythonProjects": []
+
+,
+    
+    "python.analysis.diagnosticSeverityOverrides": {
+        "reportUnusedImport": "none",
+        "reportRedeclaration": "none",
+        "reportGeneralTypeIssues": "none",
+        "reportConstantRedefinition": "none"
+    }
+
 }

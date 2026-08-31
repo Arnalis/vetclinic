@@ -1,6 +1,6 @@
 from django import forms
-from .models import Appointments
 from clients.models import Clients, Patients
+from .models import MedicalRecords, Appointments
 
 class AppointmentForm(forms.ModelForm):
     class Meta:
@@ -35,7 +35,6 @@ class PatientForm(forms.ModelForm):
     class Meta:
         model = Patients
         fields = ['name', 'species', 'breed', 'birth_date', 'weight', 'color', 'sex', 'photo']
-
         
         # РУССКИЕ НАЗВАНИЯ ПОЛЕЙ
         labels = {
@@ -58,4 +57,21 @@ class PatientForm(forms.ModelForm):
             'color': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Окрас'}),
             'sex': forms.Select(attrs={'class': 'form-control'}),
             'photo': forms.ClearableFileInput(attrs={'class': 'form-control'}),
+        }
+
+class MedicalRecordForm(forms.ModelForm):
+    class Meta:
+        model = MedicalRecords
+        fields = ['symptoms', 'diagnosis', 'treatment', 'recommendations']
+        labels = {
+            'symptoms': 'Симптомы',
+            'diagnosis': 'Диагноз',
+            'treatment': 'Назначенное лечение',
+            'recommendations': 'Рекомендации',
+        }
+        widgets = {
+            'symptoms': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'Что беспокоит?'}),
+            'diagnosis': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'Поставленный диагноз'}),
+            'treatment': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'Назначенные препараты и процедуры'}),
+            'recommendations': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'Советы владельцу'}),
         }
