@@ -1,0 +1,87 @@
+from django.db import models
+from users.models import Profiles
+from clients.models import Patients
+
+# Create your models here.
+class Doctors(models.Model):
+    profile = models.OneToOneField(Profiles, on_delete=models.CASCADE, db_column='id_profile')
+    specialization = models.CharField(max_length=50)
+    license_number = models.CharField(max_length=25)
+    qualification = models.CharField(max_length=50)
+    education = models.TextField(blank=True, null=True)
+    experience = models.IntegerField()
+    # Добавляем новые поля:
+    photo = models.ImageField(upload_to='doctors/', blank=True, null=True, verbose_name='Фото')
+    price = models.DecimalField(max_digits=8, decimal_places=2, default=0.00, verbose_name='Стоимость приёма')
+
+    class Meta:
+        db_table = 'Doctors'
+
+    def __str__(self):
+        return f'Д-р {self.profile}'
+
+class Services(models.Model):
+    name = models.CharField(max_length=100)
+    description = models.TextField()
+    price = models.DecimalField(max_digits=8, decimal_places=2)
+
+    class Meta:
+        db_table = 'Services'
+
+    def __str__(self):
+        return self.name
+
+class Appointments(models.Model):
+    STATUS_CHOICES = [
+        ('scheduled', 'Запланирован'),
+        ('completed', 'Завершён'),
+        ('cancelled', 'Отменён'),
+    ]
+    
+    patient = models.ForeignKey(Patients, on_delete=models.CASCADE, db_column='id_patient')
+    doctor = models.ForeignKey(Doctors, on_delete=models.CASCADE, db_column='id_doctor')
+    appointment_date = models.DateField()
+
+    appointment_time = models.TimeField(null=True, blank=True) 
+
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES)
+    reason = models.TextField()
+    notes = models.TextField(blank=True, null=True)
+
+    
+
+    class Meta:
+        db_table = 'Appointments'
+
+    def __str__(self):
+        return f'Приём {self.patient} у {self.doctor} {self.appointment_date}'
+
+class MedicalRecords(models.Model):
+    appointment = models.OneToOneField(Appointments, on_delete=models.CASCADE, db_column='id_appointment')
+    symptoms = models.TextField()
+    diagnosis = models.TextField()
+    treatment = models.TextField()
+    recommendations = models.TextField()
+    prescriptions = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'Medical_Records'
+
+    def __str__(self):
+        return f'Запись для {self.appointment.patient}'
+
+class Prescriptions(models.Model):
+    record = models.ForeignKey(MedicalRecords, on_delete=models.CASCADE, db_column='id_record', related_name='medical_record_references')
+    drug = models.ForeignKey('pharmacy.Drugs', on_delete=models.CASCADE, db_column='id_drug')  # ссылка на Drugs из pharmacy
+    dosage = models.CharField(max_length=50)
+    frequency = models.CharField(max_length=50)
+    duration = models.IntegerField()
+    instructions = models.TextField()
+    issued_date = models.DateField()
+    is_used = models.BooleanField(default=False)
+
+    class Meta:
+        db_table = 'Prescriptions'
+
+

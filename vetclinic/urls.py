@@ -1,0 +1,34 @@
+from django.contrib import admin
+from django.urls import path, include
+from django.conf import settings
+from django.conf.urls.static import static
+from appointments import views
+from clients import views as clients_views
+
+urlpatterns = [
+    path('admin/', admin.site.urls),
+    path('', views.home, name='home'),
+    path('doctors/', views.doctors_list, name='doctors_list'),
+    path('add_patient/', views.add_patient, name='add_patient'),
+
+    # Добавляем маршрут записи
+    path('appointment/<int:doctor_id>/', views.appointment_create, name='appointment_create'),
+
+    # Личный кабинет
+    path('profile/', clients_views.profile_view, name='profile'),
+    path('profile/edit/', clients_views.edit_profile, name='edit_profile'),
+    path('appointment/<int:appointment_id>/cancel/', clients_views.cancel_appointment, name='cancel_appointment'),
+    path('accounts/', include('allauth.urls')),
+    path('patient/<int:patient_id>/edit/', clients_views.edit_patient, name='edit_patient'),
+     path('profile/edit/avatar/', clients_views.edit_avatar, name='edit_avatar'),
+
+
+
+
+
+
+
+]
+
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

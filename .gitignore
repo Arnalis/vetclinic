@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+db.sqlite3
+
+# Виртуальное окружение
+.venv/
+venv/
+
+# Секретные данные и логи
+.env
+.env.local
+*.log
+
+# Файлы, загруженные пользователями
+media/
+avatars/
+v's/
+Скрипты/
+dataset/
+logs.txt

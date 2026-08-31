@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <h4 class="mb-0 fw-bold text-center" style="color: #2baaa2;">Подтверждение почты</h4>
+                </div>
+                <div class="card-body p-4 text-center">
+                    <div class="mb-4" style="font-size: 4rem; color: #2baaa2;">
+                        <i class="fa-solid fa-envelope-circle-check"></i>
+                    </div>
+                    
+                    <h5 class="card-title mb-3">Проверьте вашу почту!</h5>
+                    <p class="text-muted mb-4">
+                        Мы отправили письмо со ссылкой для подтверждения на указанный вами электронный адрес.<br>
+                        Перейдите по ссылке в письме, чтобы активировать ваш аккаунт.
+                    </p>
+
+                    <div class="alert alert-light border small text-muted">
+                        Если письмо не пришло в течение нескольких минут, обязательно проверьте папку <strong>«Спам»</strong>.
+                    </div>
+
+                    <!-- Кнопка повторной отправки через account_email -->
+                    <div class="text-center mt-3">
+                        <small class="text-muted">Не пришло письмо?</small> <br>
+                        <a href="{% url 'account_email' %}" class="btn btn-outline-success btn-sm mt-2" style="border-color: #2baaa2; color: #2baaa2;">
+                            Отправить письмо повторно
+                        </a>
+                    </div>
+
+                    <div class="d-grid gap-2 mt-4">
+                        <a href="{% url 'account_login' %}" class="btn btn-success btn-lg" style="background-color: #2baaa2; border-color: #2baaa2;">Перейти ко входу</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

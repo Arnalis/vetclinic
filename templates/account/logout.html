@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <h4 class="mb-0 fw-bold text-center" style="color: #2baaa2;">Выход из системы</h4>
+                </div>
+                <div class="card-body p-4 text-center">
+                    <p class="lead mb-4">Вы уверены, что хотите выйти из личного кабинета?</p>
+                    
+                    <form method="post" action="{% url 'account_logout' %}">
+                        {% csrf_token %}
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-center">
+                            <button type="submit" class="btn btn-success btn-lg" style="background-color: #2baaa2; border-color: #2baaa2;">Выйти</button>
+                            <a href="/" class="btn btn-outline-secondary btn-lg">Отмена</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

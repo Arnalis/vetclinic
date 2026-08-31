@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <h4 class="mb-0 fw-bold text-center" style="color: #2baaa2;">Вход в личный кабинет</h4>
+                </div>
+                <div class="card-body p-4">
+                    <form method="post" action="{% url 'account_login' %}">
+                        {% csrf_token %}
+                        
+                        {% if form.non_field_errors %}
+                            <div class="alert alert-danger">
+                                {% for error in form.non_field_errors %}
+                                    {{ error }}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+
+                        <div class="mb-3">
+                            <label for="id_login" class="form-label">Email адрес</label>
+                            <input type="email" name="login" id="id_login" class="form-control" placeholder="Введите ваш email" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="id_password" class="form-label">Пароль</label>
+                            <input type="password" name="password" id="id_password" class="form-control" placeholder="Введите пароль" required>
+                        </div>
+
+                        <div class="mb-3 form-check">
+                            <input type="checkbox" name="remember" id="id_remember" class="form-check-input">
+                            <label for="id_remember" class="form-check-label">Запомнить меня</label>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-success btn-lg" style="background-color: #2baaa2; border-color: #2baaa2;">Войти</button>
+                        </div>
+                        
+                        <div class="mt-3 text-center">
+                            <a href="{% url 'account_reset_password' %}" class="text-decoration-none text-muted small">Забыли пароль?</a>
+                            <br>
+                            <a href="{% url 'account_signup' %}" class="text-decoration-none" style="color: #2baaa2;">Нет аккаунта? Зарегистрироваться</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
