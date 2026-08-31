@@ -1,8 +1,8 @@
 from django.shortcuts import render, redirect, get_object_or_404
-from django.contrib.auth.decorators import login_required
+from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib import messages
-from .forms import AppointmentForm, PatientForm
-from .models import Services, Doctors
+from .forms import AppointmentForm, PatientForm, MedicalRecordForm
+from .models import Services, Doctors, Appointments, MedicalRecords
 from clients.models import Clients, Profiles, Patients
 
 def home(request):
@@ -77,3 +77,43 @@ def appointment_create(request, doctor_id):
         form = AppointmentForm(user=request.user)
     
     return render(request, 'appointment_create.html', {'form': form, 'doctor': doctor})
+
+# ==========================================
+# ВРАЧЕБНЫЙ БЛОК (Для роли 'doctor') - ВЫНЕСЕН НА ВЕРХНИЙ УРОВЕНЬ
+# ==========================================
+
+# Проверка: доступ только для врачей и админов
+def is_doctor(user):
+    return user.is_authenticated and (user.role == 'doctor' or user.is_superuser)
+
+# Дашборд врача (список записей)
+@login_required
+@user_passes_test(is_doctor)
+def doctor_dashboard(request):
+    # Показываем ТОЛЬКО записи текущего врача
+    appointments = Appointments.objects.filter(doctor__profile__users_data=request.user).order_by('-appointment_date', '-appointment_time')
+    return render(request, 'doctors/dashboard.html', {'appointments': appointments})
+
+# Детали приема (заполнение мед карты)
+@login_required
+@user_passes_test(is_doctor)
+def doctor_appointment_detail(request, appointment_id):
+    # Берем запись, привязанную к текущему врачу
+    appointment = get_object_or_404(Appointments, id=appointment_id, doctor__profile__users_data=request.user)
+    
+    # Получаем или создаем мед.карту для этого приема (OneToOne)
+    record, created = MedicalRecords.objects.get_or_create(appointment=appointment)
+    
+    if request.method == 'POST':
+        form = MedicalRecordForm(request.POST, instance=record)
+        if form.is_valid():
+            form.save()
+            # Отмечаем прием как завершенный
+            appointment.status = 'completed'
+            appointment.save()
+            messages.success(request, 'Медицинская карта сохранена, прием завершен!')
+            return redirect('doctor_dashboard')
+    else:
+        form = MedicalRecordForm(instance=record)
+        
+    return render(request, 'doctors/appointment_detail.html', {'form': form, 'appointment': appointment})

@@ -22,6 +22,10 @@ urlpatterns = [
     path('patient/<int:patient_id>/edit/', clients_views.edit_patient, name='edit_patient'),
      path('profile/edit/avatar/', clients_views.edit_avatar, name='edit_avatar'),
 
+     # ВРАЧЕБНЫЙ БЛОК
+    path('doctor/dashboard/', views.doctor_dashboard, name='doctor_dashboard'),
+    path('doctor/appointment/<int:appointment_id>/', views.doctor_appointment_detail, name='doctor_appointment_detail'),
+
 
 
 
