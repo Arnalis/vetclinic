@@ -75,7 +75,16 @@
                 <li class="nav-item"><a class="nav-link" href="#">О клинике</a></li>
                 <li class="nav-item"><a class="nav-link" href="{% url 'doctors_list' %}">Врачи</a></li>
                 <li class="nav-item"><a class="nav-link" href="#">Услуги</a></li>
-                <li class="nav-item"><a class="nav-link" href="#">Аптека</a></li>
+
+                <!-- Ссылка на Аптеку видна всем -->
+                <li class="nav-item"><a class="nav-link" href="{% url 'pharmacy_catalog' %}">Аптека</a></li>
+
+                <!-- Ссылки для Фармацевта -->
+                {% if user.is_authenticated and user.role == 'pharmacist' or user.role == 'admin' or user.is_superuser %}
+                    <li class="nav-item"><a class="nav-link" href="{% url 'pharmacist_orders' %}">Заказы</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'pharmacist_inventory' %}">Инвентаризация</a></li>
+                {% endif %}
+
                 <li class="nav-item"><a class="nav-link" href="#">Контакты</a></li>
                 
                 <!-- Кнопка админ-панели: показываем ТОЛЬКО если пользователь имеет is_staff=True -->

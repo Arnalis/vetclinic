@@ -4,6 +4,8 @@ from django.conf import settings
 from django.conf.urls.static import static
 from appointments import views
 from clients import views as clients_views
+from pharmacy import views as pharmacy_views
+from orders import views as orders_views
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -20,8 +22,12 @@ urlpatterns = [
     path('appointment/<int:appointment_id>/cancel/', clients_views.cancel_appointment, name='cancel_appointment'),
     path('accounts/', include('allauth.urls')),
     path('patient/<int:patient_id>/edit/', clients_views.edit_patient, name='edit_patient'),
-     path('profile/edit/avatar/', clients_views.edit_avatar, name='edit_avatar'),
+    path('profile/edit/avatar/', clients_views.edit_avatar, name='edit_avatar'),
 
+    # Фармацевт
+    path('pharmacy/', pharmacy_views.catalog, name='pharmacy_catalog'),
+    path('orders/', orders_views.pharmacist_orders, name='pharmacist_orders'),
+    path('inventory/', pharmacy_views.inventory_list, name='pharmacist_inventory'),
 
 
 
