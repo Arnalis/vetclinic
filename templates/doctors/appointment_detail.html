@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow-sm border-0">
+                    <div class="card-header bg-white py-3">
+                        <h4 class="mb-0 fw-bold" style="color: #2baaa2;">Детали приёма</h4>
+                    </div>
+                <div class="card-body p-4">
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <p><strong>Клиент:</strong> {{ appointment.patient.client.profile.second_name }} {{ appointment.patient.client.profile.first_name }}</p>
+                                                    <p class="mb-2"><strong>Питомец:</strong></p>
+                            <div class="d-flex align-items-center mb-3">
+                                {% if appointment.patient.photo %}
+                                    <img src="{{ appointment.patient.photo.url }}" width="60" height="60" class="rounded-circle me-3" style="object-fit: cover; border: 2px solid #2baaa2;">
+                                {% else %}
+                                    <div class="d-flex align-items-center justify-content-center me-3" style="width: 60px; height: 60px; background-color: #e9ecef; border-radius: 50%; color: #6c757d; font-size: 24px;">
+                                        <i class="fa-solid fa-paw"></i>
+                                    </div>
+                                {% endif %}
+                                <div>
+                                    <h5 class="mb-0 fw-bold">{{ appointment.patient.name }}</h5>
+                                    <span class="text-muted small">{{ appointment.patient.get_species_display }}</span>
+                                </div>
+                            </div>
+
+                            <!-- Полная информация о питомце -->
+                            <ul class="list-unstyled text-muted small border-top pt-3">
+                                <li class="mb-1"><strong>Порода:</strong> {{ appointment.patient.breed|default:"Не указана" }}</li>
+                                <li class="mb-1"><strong>Пол:</strong> {{ appointment.patient.get_sex_display }}</li>
+                                <li class="mb-1"><strong>Окрас:</strong> {{ appointment.patient.color|default:"Не указан" }}</li>
+                                <li class="mb-1"><strong>Вес:</strong> {{ appointment.patient.weight|floatformat:"-3" }} кг</li>
+                                <li class="mb-1"><strong>Возраст:</strong> {{ appointment.patient.birth_date|timesince }}</li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>Дата:</strong> {{ appointment.appointment_date }} в {{ appointment.appointment_time|default:"--:--" }}</p>
+                            <p><strong>Причина обращения:</strong> {{ appointment.reason }}</p>
+                        </div>
+                    </div>
+
+                    <form method="post">
+                        {% csrf_token %}
+                        <h5 class="mb-3 fw-bold">Медицинская карта</h5>
+                        
+                        {% for field in form %}
+                            <div class="mb-3">
+                                <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
+                                {{ field }}
+                            </div>
+                        {% endfor %}
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                            <a href="{% url 'doctor_dashboard' %}" class="btn btn-outline-secondary">Назад</a>
+                            <button type="submit" class="btn btn-success" style="background-color: #2baaa2; border-color: #2baaa2;">Сохранить и завершить прием</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

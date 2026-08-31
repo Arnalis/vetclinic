@@ -86,9 +86,14 @@
                 {% endif %}
 
                 <li class="nav-item"><a class="nav-link" href="#">Контакты</a></li>
+                {% if request.user.role == 'doctor' or request.user.is_superuser %}
+                <li class="nav-item">
+                    <a href="{% url 'doctor_dashboard' %}" class="nav-link">Приёмы</a>
+                </li>
+                {% endif %}
                 
                 <!-- Кнопка админ-панели: показываем ТОЛЬКО если пользователь имеет is_staff=True -->
-                {% if user.is_staff %}
+                {% if user.is_superuser %}
                 <li class="nav-item ms-3">
                     <a href="{% url 'admin:index' %}" class="btn btn-outline-success btn-sm">Админ-панель</a>
                 </li>

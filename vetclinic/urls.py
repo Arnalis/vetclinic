@@ -29,6 +29,11 @@ urlpatterns = [
     path('orders/', orders_views.pharmacist_orders, name='pharmacist_orders'),
     path('inventory/', pharmacy_views.inventory_list, name='pharmacist_inventory'),
 
+     # ВРАЧЕБНЫЙ БЛОК
+    path('doctor/dashboard/', views.doctor_dashboard, name='doctor_dashboard'),
+    path('doctor/appointment/<int:appointment_id>/', views.doctor_appointment_detail, name='doctor_appointment_detail'),
+
+
 
 
 
