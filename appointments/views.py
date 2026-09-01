@@ -1,43 +1,51 @@
 from django.shortcuts import render, redirect, get_object_or_404
-from django.contrib.auth.decorators import login_required
+from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib import messages
-from .forms import AppointmentForm, PatientForm
-from .models import Services, Doctors
+from datetime import datetime, timedelta
+from django.utils import timezone
+from .forms import AppointmentForm, PatientForm, MedicalRecordForm
+from .models import Services, Doctors, Appointments, MedicalRecords
 from clients.models import Clients, Profiles, Patients
+
+def update_statuses():
+    now = timezone.localtime()
+    appointments = Appointments.objects.filter(status__in=['scheduled', 'in_progress'])
+    for apt in appointments:
+        if apt.appointment_date and apt.appointment_time:
+            start_dt = timezone.make_aware(datetime.combine(apt.appointment_date, apt.appointment_time))
+            end_dt = start_dt + timedelta(minutes=apt.duration)
+            if now > end_dt:
+                apt.status = 'completed'
+                apt.save()
+            elif now >= start_dt and now <= end_dt:
+                apt.status = 'in_progress'
+                apt.save()
+    return appointments
 
 def home(request):
     services = Services.objects.all()[:6]
     return render(request, 'home.html', {'services': services})
 
 def doctors_list(request):
-    # Получаем все уникальные специальности из базы данных
     specializations = Doctors.objects.values_list('specialization', flat=True).distinct()
-    
-    # Получаем выбранную специальность из GET-параметра (если есть)
     selected_specialization = request.GET.get('specialization', '')
-    
-    # Фильтруем врачей в зависимости от выбора
     if selected_specialization:
         doctors = Doctors.objects.filter(specialization=selected_specialization)
     else:
         doctors = Doctors.objects.all()
-    
     return render(request, 'doctors.html', {
         'doctors': doctors,
         'specializations': specializations,
         'selected_specialization': selected_specialization,
     })
 
-# Страница добавления питомца
 @login_required
 def add_patient(request):
     if request.method == 'POST':
         form = PatientForm(request.POST)
         if form.is_valid():
-            # Получаем профиль и клиента текущего пользователя
             profile = Profiles.objects.get_or_create(users_data=request.user)[0]
             client = Clients.objects.get_or_create(profile=profile)[0]
-            
             patient = form.save(commit=False)
             patient.client = client
             patient.save()
@@ -45,27 +53,26 @@ def add_patient(request):
             return redirect('doctors_list')
     else:
         form = PatientForm()
-    # Указываем путь с папкой, как вы и сделали
     return render(request, 'patients/add_patient.html', {'form': form})
 
-# Страница записи на приём
 @login_required
 def appointment_create(request, doctor_id):
     doctor = get_object_or_404(Doctors, id=doctor_id)
-    
-    # 1. Гарантируем наличие Профиля и Клиента
     profile = Profiles.objects.get_or_create(users_data=request.user)[0]
     client = Clients.objects.get_or_create(profile=profile)[0]
     
-    # 2. Проверяем, есть ли у клиента питомцы
     patients = Patients.objects.filter(client=client)
     if not patients:
         messages.info(request, 'Для записи на приём вам нужно сначала добавить питомца.')
         return redirect('add_patient')
     
-    # 3. Обработка формы
+    available_slots = []  # Инициализируем
+    
     if request.method == 'POST':
-        form = AppointmentForm(request.POST, user=request.user)
+        date = request.POST.get('appointment_date')
+        post_data = request.POST.copy()
+        post_data['doctor'] = doctor_id
+        form = AppointmentForm(post_data, user=request.user, doctor=doctor, date=date)
         if form.is_valid():
             appointment = form.save(commit=False)
             appointment.doctor = doctor
@@ -73,7 +80,52 @@ def appointment_create(request, doctor_id):
             appointment.save()
             messages.success(request, 'Вы успешно записались на приём!')
             return redirect('home')
+        else:
+            available_slots = form.fields['appointment_time'].choices if date else []
     else:
-        form = AppointmentForm(user=request.user)
+        date = request.GET.get('appointment_date')
+        patient_id = request.GET.get('patient')
+        initial_data = {'doctor': doctor, 'appointment_date': date}
+        if patient_id:
+            initial_data['patient'] = patient_id
+        form = AppointmentForm(user=request.user, doctor=doctor, date=date, initial=initial_data)
+        available_slots = form.fields['appointment_time'].choices if date else []
     
-    return render(request, 'appointment_create.html', {'form': form, 'doctor': doctor})
+    return render(request, 'appointment_create.html', {'form': form, 'doctor': doctor, 'available_slots': available_slots})
+
+def is_doctor(user):
+    return user.is_authenticated and (user.role == 'doctor' or user.is_superuser)
+
+@login_required
+@user_passes_test(is_doctor)
+def doctor_dashboard(request):
+    update_statuses()
+    appointments = Appointments.objects.filter(doctor__profile__users_data=request.user).order_by('-appointment_date', '-appointment_time')
+    return render(request, 'doctors/dashboard.html', {'appointments': appointments})
+
+@login_required
+@user_passes_test(is_doctor)
+def doctor_appointment_detail(request, appointment_id):
+    appointment = get_object_or_404(Appointments, id=appointment_id, doctor__profile__users_data=request.user)
+    record, created = MedicalRecords.objects.get_or_create(appointment=appointment)
+    if request.method == 'POST':
+        form = MedicalRecordForm(request.POST, instance=record)
+        if form.is_valid():
+            form.save()
+            appointment.status = 'completed'
+            appointment.save()
+            messages.success(request, 'Медицинская карта сохранена, прием завершен!')
+            return redirect('doctor_dashboard')
+    else:
+        form = MedicalRecordForm(instance=record)
+    return render(request, 'doctors/appointment_detail.html', {'form': form, 'appointment': appointment})
+
+@login_required
+def delete_appointment(request, appointment_id):
+    appointment = get_object_or_404(Appointments, id=appointment_id, patient__client__profile__users_data=request.user)
+    if appointment.status == 'cancelled':
+        appointment.delete()
+        messages.success(request, 'Отмененная запись удалена из истории.')
+    else:
+        messages.error(request, 'Можно удалить только отмененные записи.')
+    return redirect('profile')

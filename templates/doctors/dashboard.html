@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container py-5">
+    <h2 class="mb-4 fw-bold" style="color: #333;">Мои приемы</h2>
+    
+    {% if appointments %}
+    <div class="card shadow-sm border-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Дата</th>
+                        <th>Время</th>
+                        <th>Клиент</th>
+                        <th>Питомец</th>
+                        <th>Причина</th>
+                        <th>Статус</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for apt in appointments %}
+                    <tr>
+                        <td>{{ apt.appointment_date }}</td>
+                        <td>{{ apt.appointment_time|default:"--:--" }}</td>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                {% if apt.patient.client.profile.avatar %}
+                                    <img src="{{ apt.patient.client.profile.avatar.url }}" class="rounded-circle me-2" width="30" height="30" style="object-fit: cover;">
+                                {% else %}
+                                    <i class="fa-solid fa-user me-2 text-muted"></i>
+                                {% endif %}
+                                {{ apt.patient.client.profile.second_name }} {{ apt.patient.client.profile.first_name }}
+                            </div>
+                        </td>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                {% if apt.patient.photo %}
+                                    <img src="{{ apt.patient.photo.url }}" class="rounded-circle me-2" width="30" height="30" style="object-fit: cover;">
+                                {% else %}
+                                    <i class="fa-solid fa-paw me-2 text-muted"></i>
+                                {% endif %}
+                                {{ apt.patient.name }}
+                            </div>
+                        </td>
+                        <td style="max-width: 250px; white-space: normal;">{{ apt.reason }}</td> <!-- Убрали truncatechars и добавили перенос -->
+                        <td>
+                            {% if apt.status == 'scheduled' %}
+                                <span class="badge bg-warning text-dark">Ожидает</span>
+                            {% elif apt.status == 'completed' %}
+                                <span class="badge bg-success">Завершен</span>
+                            {% else %}
+                                <span class="badge bg-danger">Отменен</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{% url 'doctor_appointment_detail' apt.id %}" class="btn btn-sm btn-outline-success" style="border-color: #2baaa2; color: #2baaa2;">
+                                Открыть
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% else %}
+    <div class="text-center text-muted py-5">
+        <p>На сегодня записей нет. Отдыхайте!</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

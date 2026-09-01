@@ -7,12 +7,12 @@ from django.core.files.base import ContentFile
 class ClientProfileForm(forms.ModelForm):
     class Meta:
         model = Profiles
-        fields = ['first_name', 'second_name', 'middle_name', 'birth_date', 'avatar']
+        fields = ['first_name', 'second_name', 'middle_name', 'birth_date', 'avatar', 'phone']
         widgets = {
             'first_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Имя'}),
             'second_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Фамилия'}),
             'middle_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Отчество'}),
-            'birth_date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
+            'phone': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '+7 (900) 000-00-00'}),
         }
 
     def save(self, commit=True):
