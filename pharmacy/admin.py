@@ -9,6 +9,7 @@ class PharmacistsAdmin(admin.ModelAdmin):
 class DrugsAdmin(admin.ModelAdmin):
     list_display = ('name', 'price', 'prescription_required', 'shelf_life')
     search_fields = ('name',)
+    fields = ('name', 'manufacture', 'form', 'dosage', 'price', 'prescription_required', 'description', 'shelf_life', 'image')
 
 @admin.register(Inventory)
 class InventoryAdmin(admin.ModelAdmin):

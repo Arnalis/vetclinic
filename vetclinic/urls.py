@@ -13,6 +13,9 @@ urlpatterns = [
     path('doctors/', views.doctors_list, name='doctors_list'),
     path('add_patient/', views.add_patient, name='add_patient'),
 
+    # О клинике
+    path('about/', views.about, name='about'),
+
     # Добавляем маршрут записи
     path('appointment/<int:doctor_id>/', views.appointment_create, name='appointment_create'),
 
@@ -27,6 +30,7 @@ urlpatterns = [
 
     # Фармацевт
     path('pharmacy/', pharmacy_views.catalog, name='pharmacy_catalog'),
+    path('pharmacy/<int:pk>/', pharmacy_views.drug_detail, name='drug_detail'),
     path('orders/', orders_views.pharmacist_orders, name='pharmacist_orders'),
     path('inventory/', pharmacy_views.inventory_list, name='pharmacist_inventory'),
 

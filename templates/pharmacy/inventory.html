@@ -17,7 +17,7 @@
                 <tbody>
                     {% for item in items %}
                     <tr>
-                        <td>{{ item.drug.name }} ({{ item.drug.dosage }})</td>
+                        <td><a href="{% url 'drug_detail' item.drug.id %}" class="text-decoration-none fw-bold" style="color: #2baaa2;">{{ item.drug.name }}</a> ({{ item.drug.dosage }})</td>
                         <td>{{ item.batch_number }}</td>
                         <td>{{ item.quantity }} шт.</td>
                         <td>{{ item.expiry_date }}</td>
