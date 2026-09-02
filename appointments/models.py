@@ -42,7 +42,8 @@ class Appointments(models.Model):
     doctor = models.ForeignKey(Doctors, on_delete=models.CASCADE, db_column='id_doctor')
     appointment_date = models.DateField()
 
-    appointment_time = models.TimeField(null=True, blank=True) 
+    appointment_time = models.TimeField(null=True, blank=True)
+    duration = models.IntegerField(default=30, verbose_name='Длительность приёма (мин.)')
 
     status = models.CharField(max_length=20, choices=STATUS_CHOICES)
     reason = models.TextField()

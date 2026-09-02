@@ -62,6 +62,7 @@ class Profiles(models.Model):
     birth_date = models.DateField(null=True, blank=True)
 
     avatar = models.ImageField(upload_to='avatars/', blank=True, null=True, verbose_name='Фото')
+    phone = models.CharField(max_length=20, blank=True, null=True, verbose_name='Телефон')
 
 
     class Meta:
