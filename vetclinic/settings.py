@@ -180,9 +180,9 @@ LOGOUT_REDIRECT_URL = '/'
 
 # Регистрация и вход (логин)
 ACCOUNT_EMAIL_VERIFICATION = 'mandatory'  # Требовать подтверждение почты
-ACCOUNT_EMAIL_REQUIRED = True              # Почта обязательна
-ACCOUNT_AUTHENTICATION_METHOD = 'email'    # Вход по почте (не по логину)
-ACCOUNT_USERNAME_REQUIRED = False          # Убираем поле "Имя пользователя", оставляем почту
+#ACCOUNT_EMAIL_REQUIRED = True              # Почта обязательна
+#ACCOUNT_AUTHENTICATION_METHOD = 'email'    # Вход по почте (не по логину)
+#ACCOUNT_USERNAME_REQUIRED = False          # Убираем поле "Имя пользователя", оставляем почту
 
 
 ACCOUNT_FORMS = {
