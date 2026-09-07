@@ -2,14 +2,31 @@
 {% block content %}
 <div class="container py-5">
     <h2 class="text-center mb-5 fw-bold" style="color: #333;">Ветеринарная аптека</h2>
+
+    <!-- Форма поиска -->
+    <form method="get" class="mb-4">
+        <div class="input-group">
+            <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="Поиск по названию препарата...">
+            <button type="submit" class="btn btn-success" style="background-color: #2baaa2; border-color: #2baaa2;">Найти</button>
+        </div>
+    </form>
+
     <div class="row g-4">
         {% for drug in drugs %}
         <div class="col-md-4">
             <div class="card h-100 shadow-sm border-0 p-3">
-                <div class="card-body text-center">
-                    <div class="mb-3" style="font-size: 3rem; color: #2baaa2;">
+                <!-- Фото препарата -->
+                {% if drug.image %}
+                    <a href="{% url 'drug_detail' drug.id %}">
+                        <img src="{{ drug.image.url }}" class="card-img-top rounded" alt="{{ drug.name }}" style="height: 200px; object-fit: cover;">
+                    </a>
+                {% else %}
+                    <div class="text-center mb-3" style="font-size: 3rem; color: #2baaa2;">
                         <i class="fa-solid fa-pills"></i>
                     </div>
+                {% endif %}
+
+                <div class="card-body text-center">
                     <h5 class="card-title fw-bold">{{ drug.name }}</h5>
                     <p class="text-muted small">{{ drug.form }} | {{ drug.dosage }}</p>
                     <p class="card-text text-muted small">{{ drug.description|truncatewords:15 }}</p>
@@ -21,14 +38,23 @@
                         <span class="badge bg-success mb-2">Свободная продажа</span>
                     {% endif %}
                     
-                    <a href="#" class="btn btn-success w-100 mt-2" style="background-color: #2baaa2; border-color: #2baaa2;">В корзину</a>
+                    <div class="d-grid gap-2 mt-2">
+                        <a href="{% url 'drug_detail' drug.id %}" class="btn btn-outline-success w-100" style="border-color: #2baaa2; color: #2baaa2;">Подробнее</a>
+                        <a href="{% url 'cart_add' drug.id %}" class="btn btn-success w-100" style="background-color: #2baaa2; border-color: #2baaa2;">В корзину</a>
+                    </div>
                 </div>
             </div>
         </div>
         {% empty %}
-        <div class="col-12 text-center text-muted">
-            <p>Товары временно отсутствуют.</p>
-        </div>
+            {% if query %}
+                <div class="col-12 text-center text-muted">
+                    <p>По запросу "{{ query }}" ничего не найдено. Попробуйте изменить запрос.</p>
+                </div>
+            {% else %}
+                <div class="col-12 text-center text-muted">
+                    <p>Товары временно отсутствуют.</p>
+                </div>
+            {% endif %}
         {% endfor %}
     </div>
 </div>

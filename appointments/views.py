@@ -26,6 +26,11 @@ def home(request):
     services = Services.objects.all()[:6]
     return render(request, 'home.html', {'services': services})
 
+def about(request):
+    # Передаем врачей, чтобы показать команду на странице
+    doctors = Doctors.objects.all()
+    return render(request, 'about.html', {'doctors': doctors})
+
 def doctors_list(request):
     specializations = Doctors.objects.values_list('specialization', flat=True).distinct()
     selected_specialization = request.GET.get('specialization', '')

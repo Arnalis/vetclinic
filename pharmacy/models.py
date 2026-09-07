@@ -24,6 +24,7 @@ class Drugs(models.Model):
     prescription_required = models.BooleanField()
     description = models.TextField()
     shelf_life = models.IntegerField()  # в месяцах
+    image = models.ImageField(upload_to='drugs/', blank=True, null=True, verbose_name='Изображение')
 
     class Meta:
         db_table = 'Drugs'

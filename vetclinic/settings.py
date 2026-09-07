@@ -57,8 +57,8 @@ INSTALLED_APPS = [
     'allauth.account',
     'allauth.socialaccount',
     
+    'django.contrib.postgres',
 
-    
 ]
 
 #Кастомная модель пользовательских данных
@@ -92,6 +92,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'pharmacy.context_processors.cart_count',
             ],
         },
     },
@@ -180,9 +181,9 @@ LOGOUT_REDIRECT_URL = '/'
 
 # Регистрация и вход (логин)
 ACCOUNT_EMAIL_VERIFICATION = 'mandatory'  # Требовать подтверждение почты
-ACCOUNT_EMAIL_REQUIRED = True              # Почта обязательна
-ACCOUNT_AUTHENTICATION_METHOD = 'email'    # Вход по почте (не по логину)
-ACCOUNT_USERNAME_REQUIRED = False          # Убираем поле "Имя пользователя", оставляем почту
+#ACCOUNT_EMAIL_REQUIRED = True              # Почта обязательна
+#ACCOUNT_AUTHENTICATION_METHOD = 'email'    # Вход по почте (не по логину)
+#ACCOUNT_USERNAME_REQUIRED = False          # Убираем поле "Имя пользователя", оставляем почту
 
 
 ACCOUNT_FORMS = {
