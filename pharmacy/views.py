@@ -10,6 +10,9 @@ from orders.models import Orders, OrderDrugs, Cart, CartItem
 from clients.models import Clients, Profiles
 from invoices.models import Invoices
 
+#Логи
+from logs.utils import log_action
+
 def catalog(request):
     query = request.GET.get('q', '').strip()
     drugs = Drugs.objects.all()
@@ -88,6 +91,7 @@ def cart_add(request, drug_id):
         request.session['cart'] = cart
 
     messages.success(request, f'Товар "{drug.name}" добавлен в корзину!')
+    log_action(request, f'Добавил товар "{drug.name}" в корзину', 'Drugs', drug.id) #Логирование
     return redirect('pharmacy_catalog')
 
 def cart_view(request):
@@ -126,6 +130,7 @@ def cart_remove(request, drug_id):
             del cart[str(drug_id)]
             request.session['cart'] = cart
     messages.success(request, 'Товар удален из корзины.')
+    log_action(request, f'Удалил товар из корзины (ID: {drug_id})', 'Drugs', drug_id) #Логирование
     return redirect('cart_view')
 
 def cart_update(request, drug_id):
@@ -158,6 +163,7 @@ def cart_update(request, drug_id):
             request.session['cart'] = cart
             
         messages.success(request, 'Корзина обновлена.')
+        log_action(request, f'Обновил количество товара (ID: {drug_id})', 'Drugs', drug_id) #Логирование
     return redirect('cart_view')
 
 
@@ -241,6 +247,7 @@ def checkout(request):
         cart.items.all().delete()
         
         messages.success(request, 'Оплата прошла успешно! Заказ сформирован.')
+        log_action(request, f'Оформил и оплатил заказ #{order.id}', 'Orders', order.id) #Логирование
         return redirect('order_success', order_id=order.id)
 
     return render(request, 'pharmacy/checkout.html', {

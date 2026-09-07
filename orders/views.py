@@ -3,6 +3,9 @@ from django.contrib.auth.decorators import login_required
 from django.http import HttpResponseForbidden
 from .models import Orders
 
+#Логи
+from logs.utils import log_action
+
 @login_required
 def pharmacist_orders(request):
     # Проверяем роль. Если не фармацевт и не админ - запрещаем доступ

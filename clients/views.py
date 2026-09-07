@@ -12,6 +12,9 @@ from .models import Patients
 from django.views.decorators.http import require_POST
 from django.http import JsonResponse
 
+#Логи
+from logs.utils import log_action  # <-- Добавьте импорт в самом верху файла
+
 
 # Личный кабинет
 @login_required
@@ -51,7 +54,21 @@ def cancel_appointment(request, appointment_id):
         messages.success(request, 'Запись успешно отменена.')
     else:
         messages.error(request, 'Эту запись уже нельзя отменить.')
+       
+
+@login_required
+def cancel_appointment(request, appointment_id):
+    appointment = get_object_or_404(Appointments, id=appointment_id, patient__client__profile__users_data=request.user)
+    if appointment.status == 'scheduled':
+        appointment.status = 'cancelled'
+        appointment.save()
+        # <-- ДОБАВЬТЕ ЭТУ СТРОКУ ВНУТРЬ ФУНКЦИИ:
+        log_action(request, f'Клиент отменил запись #{appointment_id}', 'Appointments', appointment_id)
+        messages.success(request, 'Запись успешно отменена.')
+    else:
+        messages.error(request, 'Эту запись уже нельзя отменить.')
     return redirect('profile')
+    
 
 
 #Добавление фото питомца
