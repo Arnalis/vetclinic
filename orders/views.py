@@ -9,5 +9,5 @@ def pharmacist_orders(request):
     if request.user.role != 'pharmacist' and not request.user.is_superuser:
         return HttpResponseForbidden("Доступ запрещен. Вы не фармацевт.")
     
-    orders = Orders.objects.all().order_by('-order_date')
+    orders = Orders.objects.all()
     return render(request, 'orders/pharmacist_orders.html', {'orders': orders})

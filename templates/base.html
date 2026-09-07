@@ -79,6 +79,17 @@
                 <!-- Ссылка на Аптеку видна всем -->
                 <li class="nav-item"><a class="nav-link" href="{% url 'pharmacy_catalog' %}">Аптека</a></li>
 
+                <li class="nav-item">
+                    <a class="nav-link position-relative" href="{% url 'cart_view' %}">
+                        <i class="fa-solid fa-cart-shopping"></i> Корзина
+                        {% if cart_count > 0 %}
+                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                            {{ cart_count }}
+                        </span>
+                        {% endif %}
+                    </a>
+                </li>
+
                 <!-- Ссылки для Фармацевта -->
                 {% if user.is_authenticated and user.role == 'pharmacist' or user.role == 'admin' or user.is_superuser %}
                     <li class="nav-item"><a class="nav-link" href="{% url 'pharmacist_orders' %}">Заказы</a></li>
@@ -105,16 +116,22 @@
 
     <!-- 3. Основной контент (будет меняться на каждой странице) -->
     <main>
-         {% if messages %}
-        <div class="container mt-3">
-            {% for message in messages %}
-                <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
-                    {{ message }}
-                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                </div>
-            {% endfor %}
-        </div>
-    {% endif %}
+        {% if messages %}
+            <div class="container mt-3">
+                {% for message in messages %}
+                    <!-- Если ошибка, используем кастомный серый класс -->
+                    {% if message.tags == 'error' %}
+                        <div class="alert alert-custom-error alert-dismissible fade show" role="alert">
+                    {% else %}
+                        <!-- Для успеха и других сообщений используем стандартные классы Bootstrap -->
+                        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                    {% endif %}
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
     
         {% block content %}
         <!-- Сюда будут вставляться шаблоны из других файлов (например, home.html) -->
@@ -124,12 +141,23 @@
     <!-- 4. Подвал (Футер) -->
     <footer class="bg-light py-4 mt-5 border-top">
         <div class="container text-center text-muted small">
-            <p class="mb-0">&copy; 2025 ВетКлиник. Все права защищены.</p>
+            <p class="mb-0">&copy; 2026 ВетКлиник. Все права защищены.</p>
             <p>Разработано с использованием Django</p>
         </div>
     </footer>
 
     <!-- Скрипты Bootstrap -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Автоматическое скрытие сообщений через 4 секунды -->
+    <script>
+        setTimeout(function() {
+            let alerts = document.querySelectorAll('.alert');
+            alerts.forEach(function(alert) {
+                let bsAlert = new bootstrap.Alert(alert);
+                bsAlert.close();
+            });
+        }, 4000); // 4000 миллисекунд = 4 секунды
+    </script>
 </body>
 </html>

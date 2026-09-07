@@ -20,7 +20,7 @@
                     <tr>
                         <td>{{ order.id }}</td>
                         <td>{{ order.client.profile.second_name }} {{ order.client.profile.first_name }}</td>
-                        <td>{{ order.order_date }}</td>
+                        <td>{{ order.order_date|date:"d.m.Y H:i" }}</td>
                         <td class="fw-bold">{{ order.total_amount }} ₽</td>
                         <td>
                             {% if order.order_status == 'pending' %}
