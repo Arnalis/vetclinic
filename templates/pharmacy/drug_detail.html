@@ -38,13 +38,27 @@
                 <h5 class="fw-bold">Наличие на складе</h5>
                 {% if inventory and inventory.quantity > 0 %}
                     <p class="text-success">В наличии: {{ inventory.quantity }} шт. (партия {{ inventory.batch_number }})</p>
+                    {% if is_low_stock %}
+                        <div class="alert alert-warning mt-2" role="alert">
+                            ⚠️ Товара осталось мало! Успейте заказать.
+                        </div>
+                    {% endif %}
                 {% else %}
                     <p class="text-danger">Товар временно отсутствует на складе</p>
                 {% endif %}
             </div>
             
             <div class="d-grid gap-2 mt-4">
-                <a href="#" class="btn btn-success btn-lg" style="background-color: #2baaa2; border-color: #2baaa2;">Добавить в корзину</a>
+                {% if inventory and inventory.quantity > 0 %}
+                    <!-- Если товар есть на складе, показываем активную кнопку -->
+                    <a href="{% url 'cart_add' drug.id %}" class="btn btn-success btn-lg" style="background-color: #2baaa2; border-color: #2baaa2;">
+                        Добавить в корзину
+                    </a>
+                {% else %}
+                    <!-- Если товара нет, кнопка неактивна -->
+                    <button class="btn btn-secondary btn-lg" disabled>Нет в наличии</button>
+                {% endif %}
+                
                 <a href="{% url 'pharmacy_catalog' %}" class="btn btn-outline-secondary btn-lg">Вернуться в каталог</a>
             </div>
         </div>

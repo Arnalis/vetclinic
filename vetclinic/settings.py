@@ -57,8 +57,8 @@ INSTALLED_APPS = [
     'allauth.account',
     'allauth.socialaccount',
     
+    'django.contrib.postgres',
 
-    
 ]
 
 #Кастомная модель пользовательских данных
@@ -92,6 +92,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'pharmacy.context_processors.cart_count',
             ],
         },
     },

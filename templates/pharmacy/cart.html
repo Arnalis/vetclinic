@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container py-5">
+    <h2 class="mb-5 fw-bold text-center" style="color: #333;">Ваша корзина</h2>
+    
+    {% if cart_items %}
+    <div class="card shadow-sm border-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Товар</th>
+                        <th>Цена</th>
+                        <th>Количество</th>
+                        <th>Сумма</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in cart_items %}
+                    <tr>
+                        <td>
+                            <!-- Ссылка на товар -->
+                            <a href="{% url 'drug_detail' item.drug.id %}" class="text-decoration-none">
+                                <div class="d-flex align-items-center">
+                                    <!-- Фото или иконка -->
+                                    {% if item.drug.image %}
+                                        <img src="{{ item.drug.image.url }}" alt="{{ item.drug.name }}" class="me-3 rounded" style="width: 50px; height: 50px; object-fit: cover;">
+                                    {% else %}
+                                        <div class="me-3 d-flex align-items-center justify-content-center bg-light rounded" style="width: 50px; height: 50px; color: #6c757d; font-size: 1.5rem;">
+                                            <i class="fa-solid fa-pills"></i>
+                                        </div>
+                                    {% endif %}
+                                    
+                                    <!-- Название товара -->
+                                    <div>
+                                        <span class="fw-bold" style="color: #2baaa2;">{{ item.drug.name }}</span>
+                                        <small class="d-block text-muted">{{ item.drug.form }} | {{ item.drug.dosage }}</small>
+                                    </div>
+                                </div>
+                            </a>
+                        </td>
+                        <td>{{ item.drug.price }} ₽</td>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <button type="button" class="btn btn-sm btn-outline-secondary qty-minus" data-id="{{ item.drug.id }}">-</button>
+                                <input type="text" class="form-control form-control-sm text-center mx-2 qty-input" value="{{ item.qty }}" data-id="{{ item.drug.id }}" style="width: 40px;" readonly>
+                                <button type="button" class="btn btn-sm btn-outline-secondary qty-plus" data-id="{{ item.drug.id }}">+</button>
+                            </div>
+                            {% if item.stock <= 5 %}
+                                <small class="text-warning d-block mt-1">Осталось мало: {{ item.stock }} шт.</small>
+                            {% endif %}
+                        </td>
+                        <td class="fw-bold" data-subtotal="{{ item.drug.id }}">{{ item.subtotal }} ₽</td>
+                        <td>
+                            <a href="{% url 'cart_remove' item.drug.id %}" class="btn btn-sm btn-outline-danger">Удалить</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="card-footer bg-white py-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Итого: <strong class="text-success" id="cart-total">{{ total_price }} ₽</strong></h5>
+                <div>
+                    <a href="{% url 'pharmacy_catalog' %}" class="btn btn-outline-secondary">Продолжить покупки</a>
+                    <a href="{% url 'checkout' %}" class="btn btn-success" style="background-color: #2baaa2; border-color: #2baaa2;">Перейти к оформлению</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="text-center py-5">
+        <i class="fa-solid fa-cart-arrow-down fa-4x text-muted mb-4"></i>
+        <p class="lead text-muted">Ваша корзина пуста.</p>
+        <a href="{% url 'pharmacy_catalog' %}" class="btn btn-success" style="background-color: #2baaa2; border-color: #2baaa2;">Перейти в аптеку</a>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+    function updateCart(drugId, qty) {
+        // Отправляем запрос на сервер
+        fetch(`/cart/update-ajax/${drugId}/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}',
+                'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: `quantity=${qty}`
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Обновляем цену товара
+                document.querySelector(`[data-subtotal="${drugId}"]`).innerText = data.subtotal + ' ₽';
+                // Обновляем общую стоимость
+                document.getElementById('cart-total').innerText = data.total + ' ₽';
+                // Обновляем поле количества
+                document.querySelector(`.qty-input[data-id="${drugId}"]`).value = data.qty;
+                // Если количество 0, перезагружаем страницу, чтобы убрать строку
+                if (data.qty <= 0) {
+                    location.reload();
+                }
+            } else {
+                // Если ошибка (например, мало товара), показываем её
+                alert(data.error);
+                location.reload();
+            }
+        })
+        .catch(error => console.error('Ошибка:', error));
+    }
+
+    // Навешиваем обработчики на кнопки "+"
+    document.querySelectorAll('.qty-plus').forEach(btn => {
+        btn.addEventListener('click', () => {
+            let input = btn.parentElement.querySelector('.qty-input');
+            let qty = parseInt(input.value) + 1;
+            updateCart(btn.dataset.id, qty);
+        });
+    });
+
+    // Навешиваем обработчики на кнопки "-"
+    document.querySelectorAll('.qty-minus').forEach(btn => {
+        btn.addEventListener('click', () => {
+            let input = btn.parentElement.querySelector('.qty-input');
+            let qty = parseInt(input.value) - 1;
+            updateCart(btn.dataset.id, qty);
+        });
+    });
+</script>
+
+{% endblock %}

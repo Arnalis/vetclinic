@@ -31,8 +31,19 @@ urlpatterns = [
     # Фармацевт
     path('pharmacy/', pharmacy_views.catalog, name='pharmacy_catalog'),
     path('pharmacy/<int:pk>/', pharmacy_views.drug_detail, name='drug_detail'),
+
+    path('cart/', pharmacy_views.cart_view, name='cart_view'),
+    path('cart/add/<int:drug_id>/', pharmacy_views.cart_add, name='cart_add'),
+    path('cart/remove/<int:drug_id>/', pharmacy_views.cart_remove, name='cart_remove'),
+    path('cart/update/<int:drug_id>/', pharmacy_views.cart_update, name='cart_update'),
+    path('cart/update-ajax/<int:drug_id>/', pharmacy_views.cart_update_ajax, name='cart_update_ajax'),
+    path('checkout/', pharmacy_views.checkout, name='checkout'),
+    path('order-success/<int:order_id>/', pharmacy_views.order_success, name='order_success'),
+
     path('orders/', orders_views.pharmacist_orders, name='pharmacist_orders'),
     path('inventory/', pharmacy_views.inventory_list, name='pharmacist_inventory'),
+
+    
 
      # ВРАЧЕБНЫЙ БЛОК
     path('doctor/dashboard/', views.doctor_dashboard, name='doctor_dashboard'),

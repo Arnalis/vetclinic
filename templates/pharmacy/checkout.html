@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container py-5">
+    <h2 class="mb-5 fw-bold text-center" style="color: #333;">Оформление заказа</h2>
+    <div class="row g-4">
+        <!-- Левая часть: Товары -->
+        <div class="col-md-7">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0 fw-bold">Ваш заказ</h5>
+                </div>
+                <div class="card-body p-4">
+                    <table class="table table-borderless mb-0">
+                        <tbody>
+                            {% for item in cart_items %}
+                            <tr>
+                                <td>
+                                    <strong>{{ item.drug.name }}</strong><br>
+                                    <small class="text-muted">{{ item.drug.form }} | {{ item.drug.dosage }}</small>
+                                </td>
+                                <td class="text-end">{{ item.qty }} шт.</td>
+                                <td class="text-end fw-bold">{{ item.subtotal }} ₽</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Правая часть: Оплата -->
+        <div class="col-md-5">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0 fw-bold">Способ оплаты</h5>
+                </div>
+                <div class="card-body p-4">
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label class="form-label">Выберите способ оплаты:</label>
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="radio" name="payment_method" id="pay_card" value="card" checked>
+                                <label class="form-check-label" for="pay_card">
+                                    <i class="fa-regular fa-credit-card me-2"></i> Банковская карта (онлайн-симуляция)
+                                </label>
+                            </div>
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="radio" name="payment_method" id="pay_cash" value="cash">
+                                <label class="form-check-label" for="pay_cash">
+                                    <i class="fa-solid fa-cash-register me-2"></i> Наличные при получении
+                                </label>
+                            </div>
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="radio" name="payment_method" id="pay_transfer" value="bank_transfer">
+                                <label class="form-check-label" for="pay_transfer">
+                                    <i class="fa-solid fa-building-columns me-2"></i> Банковский перевод
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="border-top pt-3 mb-3">
+                            <div class="d-flex justify-content-between">
+                                <span class="text-muted">Итого к оплате:</span>
+                                <span class="fs-4 fw-bold text-success">{{ total_price }} ₽</span>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-success btn-lg w-100" style="background-color: #2baaa2; border-color: #2baaa2;">
+                            <i class="fa-solid fa-lock me-2"></i> Оплатить заказ
+                        </button>
+                        <p class="text-center text-muted small mt-3">
+                            <i class="fa-solid fa-shield-halved me-1"></i> Демо-режим: реальный платежный шлюз не используется.
+                        </p>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

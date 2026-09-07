@@ -17,6 +17,7 @@ venv/
 # Файлы, загруженные пользователями
 media/
 avatars/
+avatars.zip
 v's/
 Скрипты/
 dataset/
