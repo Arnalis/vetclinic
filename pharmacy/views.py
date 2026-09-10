@@ -5,7 +5,7 @@ from django.utils import timezone
 from django.http import HttpResponseForbidden
 from django.http import JsonResponse
 from django.contrib.postgres.search import TrigramSimilarity
-from .models import Drugs, Inventory
+from .models import Drugs, Inventory, StockMovement
 from orders.models import Orders, OrderDrugs, Cart, CartItem
 from clients.models import Clients, Profiles
 from invoices.models import Invoices
@@ -171,12 +171,184 @@ def cart_update(request, drug_id):
 
 @login_required
 def inventory_list(request):
-    # Проверяем роль фармацевта
     if request.user.role != 'pharmacist' and not request.user.is_superuser:
         return HttpResponseForbidden("Доступ запрещен. Вы не фармацевт.")
         
     items = Inventory.objects.select_related('drug', 'pharmacist').all()
-    return render(request, 'pharmacy/inventory.html', {'items': items})
+    movements = StockMovement.objects.select_related('drug', 'pharmacist').all()[:10]
+    
+    # Находим препараты, которых НЕТ на складе (нет ни одной партии)
+    drugs_on_stock = Inventory.objects.values_list('drug_id', flat=True)
+    drugs_without_stock = Drugs.objects.exclude(id__in=drugs_on_stock)
+    
+    return render(request, 'pharmacy/inventory.html', {
+        'items': items, 
+        'movements': movements,
+        'drugs_without_stock': drugs_without_stock,
+    })
+
+@login_required
+def stock_add_new(request):
+    if request.user.role != 'pharmacist' and not request.user.is_superuser:
+        return HttpResponseForbidden("Доступ запрещен. Вы не фармацевт.")
+    
+    if request.method == 'POST':
+        drug_id = request.POST.get('drug')
+        batch_number = request.POST.get('batch_number')
+        expiry_date = request.POST.get('expiry_date')
+        quantity = int(request.POST.get('quantity', 0))
+        reason = request.POST.get('reason', 'Первичный приход')
+        
+        if not drug_id or not batch_number or not expiry_date or quantity <= 0:
+            messages.error(request, 'Заполните все поля корректно.')
+            return redirect('stock_add_new')
+        
+        drug = get_object_or_404(Drugs, id=drug_id)
+        
+        # Получаем профиль фармацевта (если он есть)
+        pharmacist = None
+        try:
+            pharmacist = request.user.pharmacists_profile
+        except:
+            pass
+        
+        # Создаем новую партию
+        inventory = Inventory.objects.create(
+            drug=drug,
+            pharmacist=pharmacist,
+            quantity=quantity,
+            expiry_date=expiry_date,
+            batch_number=batch_number,
+            status='in_stock'
+        )
+        
+        # Создаем запись о движении
+        StockMovement.objects.create(
+            drug=drug,
+            quantity=quantity,
+            movement_type='incoming',
+            pharmacist=pharmacist,
+            inventory=inventory,
+            reason=reason
+        )
+        
+        messages.success(request, f'Новая партия товара "{drug.name}" успешно добавлена на склад ({quantity} шт.).')
+        return redirect('pharmacist_inventory')
+    
+    # GET-запрос: показываем форму
+    # Передаем все препараты, но помечаем те, что уже на складе
+    drugs_on_stock = Inventory.objects.values_list('drug_id', flat=True)
+    drugs_without_stock = Drugs.objects.exclude(id__in=drugs_on_stock)
+    all_drugs = Drugs.objects.all()
+    
+    # Опциональный параметр: если передан drug_id в URL, предзаполняем форму
+    preselected_drug_id = request.GET.get('drug_id')
+    
+    return render(request, 'pharmacy/stock_add_new.html', {
+        'drugs_without_stock': drugs_without_stock,
+        'all_drugs': all_drugs,
+        'preselected_drug_id': preselected_drug_id,
+        'today': timezone.now().date(),
+    })
+
+@login_required
+def stock_delete(request, inventory_id):
+    if request.user.role != 'pharmacist' and not request.user.is_superuser:
+        return HttpResponseForbidden("Доступ запрещен. Вы не фармацевт.")
+    
+    inventory = get_object_or_404(Inventory, id=inventory_id)
+    
+    # Проверяем: если по этой партии были движения КРОМЕ первичного прихода — нельзя удалять
+    # (то есть товар уже продавался/списывался, удаление нарушит историю)
+    movements_count = StockMovement.objects.filter(
+        inventory=inventory, 
+        movement_type__in=['write_off', 'adjustment']
+    ).count()
+    
+    if movements_count > 0:
+        messages.error(request, f'Партию "{inventory.batch_number}" нельзя удалить: по ней уже были операции списания. Используйте полное списание.')
+        return redirect('pharmacist_inventory')
+    
+    if request.method == 'POST':
+        # Пользователь подтвердил удаление
+        drug_name = inventory.drug.name
+        batch = inventory.batch_number
+        
+        # Удаляем связанные движения (первичные приходы) — они больше не актуальны
+        StockMovement.objects.filter(inventory=inventory).delete()
+        
+        # Удаляем саму партию
+        inventory.delete()
+        
+        messages.success(request, f'Партия "{batch}" препарата "{drug_name}" удалена.')
+        return redirect('pharmacist_inventory')
+    
+    return render(request, 'pharmacy/stock_delete.html', {'inventory': inventory})
+
+@login_required
+def stock_incoming(request, inventory_id):
+    if request.user.role != 'pharmacist' and not request.user.is_superuser:
+        return HttpResponseForbidden("Доступ запрещен. Вы не фармацевт.")
+        
+    inventory = get_object_or_404(Inventory, id=inventory_id)
+    
+    if request.method == 'POST':
+        quantity = int(request.POST.get('quantity', 0))
+        if quantity <= 0:
+            messages.error(request, 'Количество должно быть больше нуля.')
+            return redirect('pharmacist_inventory')
+        
+        inventory.quantity += quantity
+        inventory.save()
+        
+        # Создаем запись о движении
+        StockMovement.objects.create(
+            drug=inventory.drug,
+            quantity=quantity,
+            movement_type='incoming',
+            pharmacist=request.user.pharmacists_profile if hasattr(request.user, 'pharmacists_profile') else None,
+            inventory=inventory,
+            reason=request.POST.get('reason', '')
+        )
+        
+        messages.success(request, f'Приход {quantity} шт. товара "{inventory.drug.name}" успешно оформлен.')
+        return redirect('pharmacist_inventory')
+    
+    return render(request, 'pharmacy/stock_incoming.html', {'inventory': inventory})
+
+@login_required
+def stock_write_off(request, inventory_id):
+    if request.user.role != 'pharmacist' and not request.user.is_superuser:
+        return HttpResponseForbidden("Доступ запрещен. Вы не фармацевт.")
+        
+    inventory = get_object_or_404(Inventory, id=inventory_id)
+    
+    if request.method == 'POST':
+        quantity = int(request.POST.get('quantity', 0))
+        reason = request.POST.get('reason', '')
+        
+        if quantity <= 0 or quantity > inventory.quantity:
+            messages.error(request, 'Введите корректное количество (не больше остатка).')
+            return redirect('pharmacist_inventory')
+        
+        inventory.quantity -= quantity
+        if inventory.quantity <= 0:
+            inventory.status = 'low_stock'
+        inventory.save()
+        
+        StockMovement.objects.create(
+            drug=inventory.drug,
+            quantity=quantity,
+            movement_type='write_off',
+            pharmacist=request.user.pharmacists_profile if hasattr(request.user, 'pharmacists_profile') else None,
+            inventory=inventory,
+            reason=reason
+        )
+        
+        messages.success(request, f'Списание {quantity} шт. товара "{inventory.drug.name}" успешно оформлено.')
+        return redirect('pharmacist_inventory')
+    
+    return render(request, 'pharmacy/stock_write_off.html', {'inventory': inventory})
 
 # Страница оформления заказа
 @login_required

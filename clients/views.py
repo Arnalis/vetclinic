@@ -3,17 +3,21 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from .forms import ClientProfileForm
 from users.models import Profiles
-from .models import Clients
+from .models import Clients, Patients
 from appointments.models import Appointments
 from appointments.forms import PatientForm
-from .models import Patients
+from orders.models import Orders, OrderDrugs
+from invoices.models import Invoices
+from pharmacy.models import Drugs
+from django.contrib.postgres.search import TrigramSimilarity
+from django.db.models import Q
 
 #Для авы
 from django.views.decorators.http import require_POST
 from django.http import JsonResponse
 
 #Логи
-from logs.utils import log_action  # <-- Добавьте импорт в самом верху файла
+from logs.utils import log_action
 
 
 # Личный кабинет
@@ -101,3 +105,55 @@ def edit_avatar(request):
         return JsonResponse({'status': 'success', 'url': profile.avatar.url})
     
     return JsonResponse({'status': 'error'}, status=400)
+
+# Список заказов клиента
+@login_required
+def my_orders(request):
+    profile = Profiles.objects.get_or_create(users_data=request.user)[0]
+    client = Clients.objects.get_or_create(profile=profile)[0]
+    
+    orders = Orders.objects.filter(client=client).order_by('-order_date').prefetch_related('items__drug')
+    
+    query = request.GET.get('q', '').strip()
+    if query:
+        similar_drug_ids = list(
+            Drugs.objects.annotate(
+                similarity=TrigramSimilarity('name', query)
+            ).filter(similarity__gt=0.15).values_list('id', flat=True)
+        )
+        
+        q_filter = Q(items__drug_id__in=similar_drug_ids)
+        q_filter |= Q(items__drug__name__icontains=query)
+        if query.isdigit():
+            q_filter |= Q(id=int(query))
+        
+        orders = orders.filter(q_filter).distinct()
+    
+    status_filter = request.GET.get('status', '').strip()
+    if status_filter:
+        orders = orders.filter(order_status=status_filter)
+    
+    return render(request, 'account/my_orders.html', {
+        'orders': orders,
+        'query': query,
+        'status_filter': status_filter,
+    })
+
+# Детали конкретного заказа
+@login_required
+def order_detail(request, order_id):
+    profile = Profiles.objects.get_or_create(users_data=request.user)[0]
+    client = Clients.objects.get_or_create(profile=profile)[0]
+    
+    # Проверяем, что заказ принадлежит этому клиенту (иначе - 404)
+    order = get_object_or_404(Orders, id=order_id, client=client)
+    items = OrderDrugs.objects.filter(order=order).select_related('drug')
+    
+    # Ищем связанный чек
+    invoice = Invoices.objects.filter(order=order).first()
+    
+    return render(request, 'account/order_detail.html', {
+        'order': order,
+        'items': items,
+        'invoice': invoice,
+    })

@@ -66,3 +66,23 @@ class WriteOff(models.Model):
 
     class Meta:
         db_table = 'Write_Off'
+
+class StockMovement(models.Model):
+    MOVEMENT_TYPE_CHOICES = [
+        ('incoming', 'Приход'),
+        ('write_off', 'Списание'),
+        ('adjustment', 'Корректировка'),
+    ]
+    drug = models.ForeignKey(Drugs, on_delete=models.CASCADE, verbose_name='Препарат')
+    quantity = models.IntegerField(verbose_name='Количество')
+    movement_type = models.CharField(max_length=20, choices=MOVEMENT_TYPE_CHOICES)
+    # Ответственный сотрудник
+    pharmacist = models.ForeignKey(Pharmacists, on_delete=models.SET_NULL, null=True, blank=True)
+    # Привязка к конкретной записи на складе (какая партия)
+    inventory = models.ForeignKey(Inventory, on_delete=models.SET_NULL, null=True, blank=True)
+    reason = models.TextField(blank=True, null=True, verbose_name='Причина')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'Stock_Movements'
+        ordering = ['-created_at']  # Сначала новые операции

@@ -22,3 +22,17 @@ body {
     border-color: #ced4da;     /* Цвет рамки */
     border-radius: 0.375rem;   /* Скругление углов, как у Bootstrap */
 }
+
+/* Поле количества автоматически подстраивается под содержимое */
+.qty-input {
+    field-sizing: content;
+    min-width: 45px;   /* минимальная ширина, чтобы поле не было слишком узким */
+    max-width: 90px;   /* максимальная ширина, чтобы не растянулось слишком сильно */
+}
+
+/* Убираем стрелки вверх/вниз у input[type=number], если понадобится */
+.qty-input::-webkit-outer-spin-button,
+.qty-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}

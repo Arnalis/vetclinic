@@ -40,8 +40,18 @@ urlpatterns = [
     path('checkout/', pharmacy_views.checkout, name='checkout'),
     path('order-success/<int:order_id>/', pharmacy_views.order_success, name='order_success'),
 
+    # История заказов клиента
+    path('my-orders/', clients_views.my_orders, name='my_orders'),
+    path('my-orders/<int:order_id>/', clients_views.order_detail, name='order_detail'),
+
     path('orders/', orders_views.pharmacist_orders, name='pharmacist_orders'),
+    path('orders/<int:order_id>/', orders_views.pharmacist_order_detail, name='pharmacist_order_detail'),
+    
     path('inventory/', pharmacy_views.inventory_list, name='pharmacist_inventory'),
+    path('inventory/add-new/', pharmacy_views.stock_add_new, name='stock_add_new'),
+    path('inventory/<int:inventory_id>/delete/', pharmacy_views.stock_delete, name='stock_delete'),
+    path('inventory/<int:inventory_id>/incoming/', pharmacy_views.stock_incoming, name='stock_incoming'),
+    path('inventory/<int:inventory_id>/write-off/', pharmacy_views.stock_write_off, name='stock_write_off'),
 
     
 
