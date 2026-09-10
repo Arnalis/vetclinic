@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <h4 class="mb-0 fw-bold text-center" style="color: #2baaa2;">Приход товара</h4>
+                </div>
+                <div class="card-body p-4">
+                    <p>Препарат: <strong>{{ inventory.drug.name }}</strong> ({{ inventory.drug.dosage }})</p>
+                    <p>Текущее количество: <strong>{{ inventory.quantity }} шт.</strong></p>
+                    
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label class="form-label">Количество для прихода</label>
+                            <input type="number" name="quantity" class="form-control" min="1" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Причина (необязательно)</label>
+                            <input type="text" name="reason" class="form-control" placeholder="Например: Новая поставка">
+                        </div>
+                        <button type="submit" class="btn btn-success w-100" style="background-color: #2baaa2; border-color: #2baaa2;">Оформить приход</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

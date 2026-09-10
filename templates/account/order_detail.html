@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container py-5">
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'my_orders' %}" class="text-decoration-none" style="color: #2baaa2;">Мои заказы</a></li>
+            <li class="breadcrumb-item active">Заказ #{{ order.id }}</li>
+        </ol>
+    </nav>
+
+    <div class="row g-4">
+        <!-- Состав заказа -->
+        <div class="col-md-7">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0 fw-bold">Состав заказа</h5>
+                </div>
+                <div class="card-body p-0">
+                    <table class="table table-borderless mb-0">
+                        <tbody>
+                            {% for item in items %}
+                            <tr>
+                                <td>
+                                    <a href="{% url 'drug_detail' item.drug.id %}" class="text-decoration-none">
+                                        <strong style="color: #2baaa2;">{{ item.drug.name }}</strong>
+                                    </a>
+                                    <br>
+                                    <small class="text-muted">{{ item.drug.form }} | {{ item.drug.dosage }}</small>
+                                </td>
+                                <td class="text-end">{{ item.quantity }} шт.</td>
+                                <td class="text-end">{{ item.unit_price }} ₽</td>
+                                <td class="text-end fw-bold">{{ item.subtotal }} ₽</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Информация о заказе и чеке -->
+        <div class="col-md-5">
+            <div class="card shadow-sm border-0 mb-3">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0 fw-bold">Информация о заказе</h5>
+                </div>
+                <div class="card-body">
+                    <p class="mb-2"><strong>Номер:</strong> #{{ order.id }}</p>
+                    <p class="mb-2"><strong>Дата оформления:</strong> {{ order.order_date|date:"d.m.Y H:i" }}</p>
+                    <p class="mb-2">
+                        <strong>Статус:</strong>
+                        {% if order.order_status == 'pending' %}
+                            <span class="badge bg-warning text-dark">В ожидании</span>
+                        {% elif order.order_status == 'processing' %}
+                            <span class="badge bg-info">В обработке</span>
+                        {% elif order.order_status == 'completed' %}
+                            <span class="badge bg-success">Выполнен</span>
+                        {% else %}
+                            <span class="badge bg-danger">Отменён</span>
+                        {% endif %}
+                    </p>
+                    <hr>
+                    <p class="mb-0 fs-5"><strong>Итого:</strong> <span class="text-success fw-bold">{{ order.total_amount }} ₽</span></p>
+                </div>
+            </div>
+
+            <!-- Чек (если есть) -->
+            {% if invoice %}
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0 fw-bold">Чек об оплате</h5>
+                </div>
+                <div class="card-body">
+                    <p class="mb-2"><strong>Чек №:</strong> {{ invoice.id }}</p>
+                    <p class="mb-2"><strong>Дата выставления:</strong> {{ invoice.issue_date|date:"d.m.Y" }}</p>
+                    {% if invoice.paid_date %}
+                        <p class="mb-2"><strong>Дата оплаты:</strong> {{ invoice.paid_date|date:"d.m.Y" }}</p>
+                    {% endif %}
+                    <p class="mb-2">
+                        <strong>Способ оплаты:</strong>
+                        {% if invoice.payment_method == 'card' %}Банковская карта
+                        {% elif invoice.payment_method == 'cash' %}Наличные
+                        {% elif invoice.payment_method == 'bank_transfer' %}Банковский перевод
+                        {% else %}{{ invoice.payment_method }}{% endif %}
+                    </p>
+                    <p class="mb-0">
+                        <strong>Статус:</strong>
+                        {% if invoice.status == 'paid' %}
+                            <span class="badge bg-success">Оплачен</span>
+                        {% elif invoice.status == 'issued' %}
+                            <span class="badge bg-warning text-dark">Выставлен</span>
+                        {% else %}
+                            <span class="badge bg-secondary">{{ invoice.status }}</span>
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

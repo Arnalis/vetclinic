@@ -26,7 +26,7 @@ class Orders(models.Model):
         return f'Заказ #{self.id} от {self.client}'
 
 class OrderDrugs(models.Model):
-    order = models.ForeignKey(Orders, on_delete=models.CASCADE, db_column='id_order')
+    order = models.ForeignKey(Orders, on_delete=models.CASCADE, db_column='id_order', related_name='items')
     drug = models.ForeignKey(Drugs, on_delete=models.CASCADE, db_column='id_drug')
     quantity = models.IntegerField()
     unit_price = models.DecimalField(max_digits=8, decimal_places=2)
