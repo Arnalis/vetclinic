@@ -7,6 +7,9 @@ from .forms import AppointmentForm, PatientForm, MedicalRecordForm
 from .models import Services, Doctors, Appointments, MedicalRecords
 from clients.models import Clients, Profiles, Patients
 
+#Логи
+from logs.utils import log_action
+
 def update_statuses():
     now = timezone.localtime()
     appointments = Appointments.objects.filter(status__in=['scheduled', 'in_progress'])
@@ -83,6 +86,9 @@ def appointment_create(request, doctor_id):
             appointment.doctor = doctor
             appointment.status = 'scheduled'
             appointment.save()
+
+            log_action(request, f'Клиент записался на приём к врачу {doctor.profile.second_name}', 'Appointments', appointment.id) #Логирование
+
             messages.success(request, 'Вы успешно записались на приём!')
             return redirect('home')
         else:
@@ -119,6 +125,8 @@ def doctor_appointment_detail(request, appointment_id):
             form.save()
             appointment.status = 'completed'
             appointment.save()
+
+            log_action(request, f'Врач завершил приём #{appointment_id}', 'Appointments', appointment_id) #Логирование
             messages.success(request, 'Медицинская карта сохранена, прием завершен!')
             return redirect('doctor_dashboard')
     else:

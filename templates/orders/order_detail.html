@@ -1,0 +1,156 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container py-5">
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item">
+                <a href="{% url 'pharmacist_orders' %}" class="text-decoration-none" style="color: #2baaa2;">Все заказы</a>
+            </li>
+            <li class="breadcrumb-item active">Заказ #{{ order.id }}</li>
+        </ol>
+    </nav>
+
+    <div class="row g-4">
+        <!-- Состав заказа -->
+        <div class="col-md-7">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0 fw-bold">Состав заказа #{{ order.id }}</h5>
+                </div>
+                <div class="card-body p-0">
+                    <table class="table table-borderless mb-0">
+                        <colgroup>
+                            <col style="width: 50%;">
+                            <col style="width: 15%;">
+                            <col style="width: 15%;">
+                            <col style="width: 20%;">
+                        </colgroup>
+                        <thead class="table-light">
+                            <tr>
+                                <th>Препарат</th>
+                                <th class="text-end text-nowrap">Кол-во</th>
+                                <th class="text-end text-nowrap">Цена</th>
+                                <th class="text-end text-nowrap">Сумма</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in items %}
+                            <tr>
+                                <td>
+                                    <a href="{% url 'drug_detail' item.drug.id %}" class="text-decoration-none">
+                                        <strong style="color: #2baaa2;">{{ item.drug.name }}</strong>
+                                    </a>
+                                    <br>
+                                    <small class="text-muted">{{ item.drug.form }} | {{ item.drug.dosage }}</small>
+                                </td>
+                                <td class="text-end text-nowrap align-middle">{{ item.quantity }} шт.</td>
+                                <td class="text-end text-nowrap align-middle">{{ item.unit_price }} ₽</td>
+                                <td class="text-end fw-bold text-nowrap align-middle">{{ item.subtotal }} ₽</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center text-muted py-4">Позиции отсутствуют.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot class="table-light">
+                            <tr>
+                                <td colspan="3" class="text-end fw-bold">Итого:</td>
+                                <td class="text-end fw-bold text-success fs-5 text-nowrap">{{ order.total_amount }} ₽</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Информация о клиенте и заказе -->
+        <div class="col-md-5">
+            <div class="card shadow-sm border-0 mb-3">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0 fw-bold">Информация о заказе</h5>
+                </div>
+                <div class="card-body">
+                    <p class="mb-2"><strong>Номер:</strong> #{{ order.id }}</p>
+                    <p class="mb-2"><strong>Дата оформления:</strong> {{ order.order_date|date:"d.m.Y H:i" }}</p>
+                    <p class="mb-2">
+                        <strong>Статус:</strong>
+                        {% if order.order_status == 'pending' %}
+                            <span class="badge bg-warning text-dark">В ожидании</span>
+                        {% elif order.order_status == 'processing' %}
+                            <span class="badge bg-info">В обработке</span>
+                        {% elif order.order_status == 'completed' %}
+                            <span class="badge bg-success">Выполнен</span>
+                        {% else %}
+                            <span class="badge bg-danger">Отменён</span>
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+
+            <!-- Информация о клиенте -->
+            <div class="card shadow-sm border-0 mb-3">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0 fw-bold">Клиент</h5>
+                </div>
+                <div class="card-body">
+                    {% if order.client.profile %}
+                        <p class="mb-2">
+                            <strong>ФИО:</strong>
+                            {{ order.client.profile.second_name }} 
+                            {{ order.client.profile.first_name }} 
+                            {{ order.client.profile.middle_name|default:"" }}
+                        </p>
+                        <p class="mb-2"><strong>Email:</strong> {{ order.client.profile.users_data.email }}</p>
+                        <p class="mb-2"><strong>Телефон (предпочтительный):</strong> {{ order.client.preferred_contact }}</p>
+                        <p class="mb-0"><strong>Уровень лояльности:</strong> {{ order.client.loyalty_level }}</p>
+                    {% else %}
+                        <p class="text-muted mb-0">Профиль клиента не заполнен.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Чек об оплате -->
+            {% if invoice %}
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0 fw-bold">Чек об оплате</h5>
+                </div>
+                <div class="card-body">
+                    <p class="mb-2"><strong>Чек №:</strong> {{ invoice.id }}</p>
+                    <p class="mb-2"><strong>Дата выставления:</strong> {{ invoice.issue_date|date:"d.m.Y" }}</p>
+                    {% if invoice.paid_date %}
+                        <p class="mb-2"><strong>Дата оплаты:</strong> {{ invoice.paid_date|date:"d.m.Y" }}</p>
+                    {% endif %}
+                    <p class="mb-2">
+                        <strong>Способ оплаты:</strong>
+                        {% if invoice.payment_method == 'card' %}Банковская карта
+                        {% elif invoice.payment_method == 'cash' %}Наличные
+                        {% elif invoice.payment_method == 'bank_transfer' %}Банковский перевод
+                        {% else %}{{ invoice.payment_method }}{% endif %}
+                    </p>
+                    <p class="mb-0">
+                        <strong>Статус:</strong>
+                        {% if invoice.status == 'paid' %}
+                            <span class="badge bg-success">Оплачен</span>
+                        {% elif invoice.status == 'issued' %}
+                            <span class="badge bg-warning text-dark">Выставлен</span>
+                        {% else %}
+                            <span class="badge bg-secondary">{{ invoice.status }}</span>
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Кнопка возврата -->
+    <div class="mt-4">
+        <a href="{% url 'pharmacist_orders' %}" class="btn btn-outline-secondary">
+            <i class="fa-solid fa-arrow-left me-1"></i> Назад к списку заказов
+        </a>
+    </div>
+</div>
+{% endblock %}

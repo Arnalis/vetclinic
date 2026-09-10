@@ -1,8 +1,95 @@
 {% extends 'base.html' %}
+
 {% block content %}
 <div class="container py-5">
-    <h2 class="mb-5 fw-bold text-center" style="color: #333;">Инвентаризация склада</h2>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold mb-0" style="color: #333;">Инвентаризация склада</h2>
+        <a href="{% url 'stock_add_new' %}" class="btn btn-success" style="background-color: #2baaa2; border-color: #2baaa2;">
+            <i class="fa-solid fa-plus me-1"></i> Новая партия (Приход)
+        </a>
+    </div>
+
+    <!-- Блок: Препараты без остатка (которых нет на складе) -->
+    {% if drugs_without_stock %}
+    <div class="card shadow-sm border-0 mb-4 border-start border-warning border-4">
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0 fw-bold"><i class="fa-solid fa-triangle-exclamation text-warning me-2"></i> Препараты без остатка на складе</h5>
+        </div>
+        <div class="card-body p-0">
+            <table class="table table-sm table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Препарат</th>
+                        <th>Дозировка</th>
+                        <th>Производитель</th>
+                        <th class="text-end">Действие</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for drug in drugs_without_stock %}
+                    <tr>
+                        <td class="fw-bold">{{ drug.name }}</td>
+                        <td>{{ drug.dosage }}</td>
+                        <td class="text-muted">{{ drug.manufacture }}</td>
+                        <td class="text-end">
+                            <a href="{% url 'stock_add_new' %}?drug_id={{ drug.id }}" class="btn btn-sm btn-success" style="background-color: #2baaa2; border-color: #2baaa2;">
+                                <i class="fa-solid fa-plus me-1"></i> Добавить партию
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Блок с историей движений -->
+    {% if movements %}
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0 fw-bold">Последние операции</h5>
+        </div>
+        <div class="card-body p-0">
+            <table class="table table-sm table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Дата</th>
+                        <th>Препарат</th>
+                        <th>Тип</th>
+                        <th>Кол-во</th>
+                        <th>Причина</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for movement in movements %}
+                    <tr>
+                        <td class="small">{{ movement.created_at|date:"d.m.Y H:i" }}</td>
+                        <td>{{ movement.drug.name }}</td>
+                        <td>
+                            {% if movement.movement_type == 'incoming' %}
+                                <span class="badge bg-success">Приход</span>
+                            {% elif movement.movement_type == 'write_off' %}
+                                <span class="badge bg-danger">Списание</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Корректировка</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ movement.quantity }}</td>
+                        <td class="small text-muted">{{ movement.reason|default:"—" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Основная таблица склада (существующие партии) -->
     <div class="card shadow-sm border-0">
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0 fw-bold">Партии на складе</h5>
+        </div>
         <div class="table-responsive">
             <table class="table table-hover mb-0">
                 <thead>
@@ -12,6 +99,7 @@
                         <th>Количество</th>
                         <th>Срок годности</th>
                         <th>Статус</th>
+                        <th>Действия</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -30,10 +118,15 @@
                                 <span class="badge bg-danger">Просрочен</span>
                             {% endif %}
                         </td>
+                        <td class="text-nowrap">
+                            <a href="{% url 'stock_incoming' item.id %}" class="btn btn-sm btn-success" style="background-color: #2baaa2; border-color: #2baaa2;">Приход</a>
+                            <a href="{% url 'stock_write_off' item.id %}" class="btn btn-sm btn-outline-danger">Списать</a>
+                            <a href="{% url 'stock_delete' item.id %}" class="btn btn-sm btn-outline-dark" onclick="return confirm('Вы уверены, что хотите удалить партию?');">Удалить</a>
+                        </td>
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="5" class="text-center text-muted py-4">Склад пуст.</td>
+                        <td colspan="6" class="text-center text-muted py-4">Склад пуст.</td>
                     </tr>
                     {% endfor %}
                 </tbody>

@@ -44,7 +44,7 @@
                         <td>
                             <div class="d-flex align-items-center">
                                 <button type="button" class="btn btn-sm btn-outline-secondary qty-minus" data-id="{{ item.drug.id }}">-</button>
-                                <input type="text" class="form-control form-control-sm text-center mx-2 qty-input" value="{{ item.qty }}" data-id="{{ item.drug.id }}" style="width: 40px;" readonly>
+                                <input type="text" class="form-control form-control-sm text-center mx-2 qty-input" value="{{ item.qty }}" data-id="{{ item.drug.id }}" style="width: 60px;" readonly>
                                 <button type="button" class="btn btn-sm btn-outline-secondary qty-plus" data-id="{{ item.drug.id }}">+</button>
                             </div>
                             {% if item.stock <= 5 %}
@@ -80,6 +80,23 @@
 </div>
 
 <script>
+   // Функция для авто-подгонки ширины поля ввода под содержимое
+    function autoSizeInput(input) {
+        const span = document.createElement('span');
+        span.style.visibility = 'hidden';
+        span.style.position = 'absolute';
+        span.style.fontSize = window.getComputedStyle(input).fontSize;
+        span.style.fontFamily = window.getComputedStyle(input).fontFamily;
+        span.style.padding = window.getComputedStyle(input).paddingLeft;
+        span.innerText = input.value;
+        document.body.appendChild(span);
+        input.style.width = (span.offsetWidth + 20) + 'px';
+        document.body.removeChild(span);
+    }
+
+    // Применяем ко всем полям при загрузке страницы
+    document.querySelectorAll('.qty-input').forEach(autoSizeInput);
+
     function updateCart(drugId, qty) {
         // Отправляем запрос на сервер
         fetch(`/cart/update-ajax/${drugId}/`, {

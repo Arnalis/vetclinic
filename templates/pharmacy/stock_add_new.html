@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <h4 class="mb-0 fw-bold text-center" style="color: #2baaa2;">Новая партия товара</h4>
+                </div>
+                <div class="card-body p-4">
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Препарат (из справочника)</label>
+                            <select name="drug" class="form-control" required>
+                                <option value="">— Выберите препарат —</option>
+                                {% for drug in all_drugs %}
+                                    <option value="{{ drug.id }}" {% if preselected_drug_id == drug.id|stringformat:"s" %}selected{% endif %}>
+                                        {{ drug.name }} ({{ drug.dosage }}) — {{ drug.form }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                            <small class="text-muted">Все препараты из справочника. Даже те, что уже есть на складе — можно добавить новую партию.</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Номер партии</label>
+                            <input type="text" name="batch_number" class="form-control" placeholder="Например: BATCH-2026-001" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Срок годности</label>
+                            <input type="date" name="expiry_date" class="form-control" value="{{ today|date:'Y-m-d' }}" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Количество (шт.)</label>
+                            <input type="number" name="quantity" class="form-control" min="1" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Примечание (необязательно)</label>
+                            <input type="text" name="reason" class="form-control" placeholder="Например: Поставка от 10.09.2026">
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-success btn-lg" style="background-color: #2baaa2; border-color: #2baaa2;">Оформить на склад</button>
+                            <a href="{% url 'pharmacist_inventory' %}" class="btn btn-outline-secondary">Отмена</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
