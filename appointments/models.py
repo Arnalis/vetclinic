@@ -86,3 +86,21 @@ class Prescriptions(models.Model):
         db_table = 'Prescriptions'
 
 
+class Reviews(models.Model):
+    RATING_CHOICES = [(i, str(i)) for i in range(1, 6)]
+
+    doctor = models.ForeignKey(Doctors, on_delete=models.CASCADE, related_name='reviews', verbose_name='Врач')
+    client = models.ForeignKey('clients.Clients', on_delete=models.CASCADE, verbose_name='Клиент')
+    rating = models.PositiveSmallIntegerField(choices=RATING_CHOICES, verbose_name='Оценка')
+    comment = models.TextField(blank=True, null=True, verbose_name='Комментарий')
+    created_at = models.DateTimeField(auto_now_add=True)
+    is_published = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = 'Reviews'
+        ordering = ['-created_at']
+        unique_together = (('doctor', 'client'),)  # один клиент — один отзыв на врача
+
+    def __str__(self):
+        return f'{self.client} → {self.doctor}: {self.rating}★'
+

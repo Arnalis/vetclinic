@@ -19,19 +19,29 @@ from django.http import JsonResponse
 #Логи
 from logs.utils import log_action
 
+#Рейтинг
+from appointments.models import Reviews  #
+
 
 # Личный кабинет
+
+
 @login_required
 def profile_view(request):
     profile = Profiles.objects.get_or_create(users_data=request.user)[0]
     client = Clients.objects.get_or_create(profile=profile)[0]
     
-    # Получаем записи текущего клиента (через его питомцев)
     appointments = Appointments.objects.filter(patient__client=client).order_by('-appointment_date', '-appointment_time')
+    
+    # Список ID врачей, которым клиент уже оставил отзыв
+    reviewed_doctor_ids = list(
+        Reviews.objects.filter(client=client).values_list('doctor_id', flat=True)
+    )
     
     return render(request, 'account/profile.html', {
         'profile': profile,
         'appointments': appointments,
+        'reviewed_doctor_ids': reviewed_doctor_ids,
     })
 
 # Редактирование данных профиля

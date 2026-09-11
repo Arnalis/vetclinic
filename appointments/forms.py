@@ -6,6 +6,8 @@ from datetime import time as dt_time
 from clients.models import Clients, Patients
 from .models import MedicalRecords, Appointments
 
+#Оценки
+from .models import Reviews
 class AppointmentForm(forms.ModelForm):
     class Meta:
         model = Appointments
@@ -175,3 +177,24 @@ class MedicalRecordForm(forms.ModelForm):
             'treatment': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'Назначенные препараты и процедуры'}),
             'recommendations': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'Советы владельцу'}),
         }
+
+class ReviewForm(forms.ModelForm):
+    RATING_CHOICES = [(i, str(i)) for i in range(5, 0, -1)]  # порядок 5,4,3,2,1
+
+    rating = forms.ChoiceField(
+        choices=RATING_CHOICES,
+        widget=forms.RadioSelect(attrs={'class': 'rating-radio'}),
+        label='Ваша оценка'
+    )
+
+    class Meta:
+        model = Reviews
+        fields = ['rating', 'comment']
+        widgets = {
+            'comment': forms.Textarea(attrs={
+                'class': 'form-control',
+                'rows': 4,
+                'placeholder': 'Расскажите о вашем опыте (необязательно)'
+            }),
+        }
+        labels = {'comment': 'Комментарий'}
