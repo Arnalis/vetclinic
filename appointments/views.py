@@ -10,6 +10,11 @@ from clients.models import Clients, Profiles, Patients
 #Логи
 from logs.utils import log_action
 
+#Авг рейтинг
+from django.db.models import Avg, Count, Q
+from .forms import ReviewForm
+from .models import Reviews
+
 def update_statuses():
     now = timezone.localtime()
     appointments = Appointments.objects.filter(status__in=['scheduled', 'in_progress'])
@@ -37,10 +42,17 @@ def about(request):
 def doctors_list(request):
     specializations = Doctors.objects.values_list('specialization', flat=True).distinct()
     selected_specialization = request.GET.get('specialization', '')
+    
+    doctors = Doctors.objects.all()
     if selected_specialization:
-        doctors = Doctors.objects.filter(specialization=selected_specialization)
-    else:
-        doctors = Doctors.objects.all()
+        doctors = doctors.filter(specialization=selected_specialization)
+    
+    # Аннотируем средний рейтинг и количество отзывов
+    doctors = doctors.annotate(
+        avg_rating=Avg('reviews__rating', filter=Q(reviews__is_published=True)),
+        reviews_count=Count('reviews', filter=Q(reviews__is_published=True))
+    )
+    
     return render(request, 'doctors.html', {
         'doctors': doctors,
         'specializations': specializations,
@@ -142,3 +154,42 @@ def delete_appointment(request, appointment_id):
     else:
         messages.error(request, 'Можно удалить только отмененные записи.')
     return redirect('profile')
+
+
+@login_required
+def review_create(request, appointment_id):
+    # Находим завершённый приём текущего клиента
+    appointment = get_object_or_404(
+        Appointments,
+        id=appointment_id,
+        patient__client__profile__users_data=request.user,
+        status='completed'
+    )
+    
+    client = appointment.patient.client
+    doctor = appointment.doctor
+    
+    # Проверяем, не оставлен ли уже отзыв (unique_together)
+    if Reviews.objects.filter(doctor=doctor, client=client).exists():
+        messages.info(request, 'Вы уже оставляли отзыв об этом враче.')
+        return redirect('profile')
+    
+    if request.method == 'POST':
+        form = ReviewForm(request.POST)
+        if form.is_valid():
+            review = form.save(commit=False)
+            review.doctor = doctor
+            review.client = client
+            review.save()
+            
+            log_action(request, f'Клиент оставил отзыв врачу {doctor.profile.second_name} ({review.rating}★)', 'Reviews', review.id)
+            messages.success(request, 'Спасибо за ваш отзыв!')
+            return redirect('profile')
+    else:
+        form = ReviewForm()
+    
+    return render(request, 'reviews/review_form.html', {
+        'form': form,
+        'appointment': appointment,
+        'doctor': doctor,
+    })

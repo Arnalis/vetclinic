@@ -38,7 +38,26 @@
                         {{ doctor.profile.second_name }} {{ doctor.profile.first_name }} {{ doctor.profile.middle_name }}
                     </h5>
                     <p class="text-muted mb-1">{{ doctor.specialization }}</p>
-                    <p class="text-muted small">Стаж: {{ doctor.experience }} лет</p>
+                    <p class="text-muted small mb-2">Стаж: {{ doctor.experience }} лет</p>
+
+                  
+                  <!-- СРЕДНИЙ РЕЙТИНГ -->
+                    {% if doctor.avg_rating %}
+                        <div class="doctor-rating">
+                            <span class="rating-value">{{ doctor.avg_rating|floatformat:1 }}</span>
+                            <span class="rating-stars-small">
+                                {% if doctor.avg_rating >= 1 %}★{% endif %}
+                                {% if doctor.avg_rating >= 2 %}★{% endif %}
+                                {% if doctor.avg_rating >= 3 %}★{% endif %}
+                                {% if doctor.avg_rating >= 4 %}★{% endif %}
+                                {% if doctor.avg_rating >= 5 %}★{% endif %}
+                            </span>
+                            <span class="rating-count">({{ doctor.reviews_count }})</span>
+                        </div>
+                    {% else %}
+                        <div class="mb-2"><span class="text-muted small">Нет отзывов</span></div>
+                    {% endif %}
+
                     <p class="fw-bold text-success fs-5">от {{ doctor.price }} ₽</p>
                     
                     {% if user.is_authenticated %}

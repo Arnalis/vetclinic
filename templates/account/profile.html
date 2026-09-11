@@ -97,16 +97,23 @@
                                             {% endif %}
                                         </td>
                                         <td>
-                                            {% if apt.status == 'scheduled' %}
-                                                <a href="{% url 'cancel_appointment' apt.id %}" class="btn btn-outline-danger btn-sm" onclick="return confirm('Вы уверены, что хотите отменить запись?');">Отменить</a>
-                                            {% elif apt.status == 'cancelled' %}
-                                                <!-- Кнопка удаления отмененной записи с подтверждением -->
-                                                <a href="{% url 'delete_appointment' apt.id %}" class="btn btn-outline-secondary btn-sm" onclick="return confirm('Удалить эту запись из истории?');">
-                                                    <i class="fa-solid fa-xmark"></i> Удалить
-                                                </a>
-                                            {% else %}
-                                                <span class="text-muted small">—</span>
-                                            {% endif %}
+                                                {% if apt.status == 'scheduled' %}
+                                                    <a href="{% url 'cancel_appointment' apt.id %}" class="btn btn-outline-danger btn-sm" onclick="return confirm('Вы уверены, что хотите отменить запись?');">Отменить</a>
+                                                {% elif apt.status == 'completed' %}
+                                                    {% if apt.doctor.id in reviewed_doctor_ids %}
+                                                        <span class="badge bg-secondary">Отзыв оставлен</span>
+                                                    {% else %}
+                                                        <a href="{% url 'review_create' apt.id %}" class="btn btn-sm btn-warning">
+                                                            <i class="fa-solid fa-star"></i> Оставить отзыв
+                                                        </a>
+                                                    {% endif %}
+                                                {% elif apt.status == 'cancelled' %}
+                                                    <a href="{% url 'delete_appointment' apt.id %}" class="btn btn-outline-secondary btn-sm" onclick="return confirm('Удалить эту запись из истории?');">
+                                                        <i class="fa-solid fa-xmark"></i>
+                                                    </a>
+                                                {% else %}
+                                                    <span class="text-muted small">—</span>
+                                                {% endif %}
                                         </td>
                                     </tr>
                                     {% endfor %}
