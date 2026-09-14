@@ -52,6 +52,9 @@ urlpatterns = [
     path('inventory/<int:inventory_id>/delete/', pharmacy_views.stock_delete, name='stock_delete'),
     path('inventory/<int:inventory_id>/incoming/', pharmacy_views.stock_incoming, name='stock_incoming'),
     path('inventory/<int:inventory_id>/write-off/', pharmacy_views.stock_write_off, name='stock_write_off'),
+    
+    path('my-appointments/', clients_views.my_appointments, name='my_appointments'),
+    path('appointment/<int:appointment_id>/pay/', clients_views.pay_appointment, name='pay_appointment'),
 
     
 
@@ -59,6 +62,8 @@ urlpatterns = [
     path('doctor/dashboard/', views.doctor_dashboard, name='doctor_dashboard'),
     path('doctor/appointment/<int:appointment_id>/', views.doctor_appointment_detail, name='doctor_appointment_detail'),
     path('review/<int:appointment_id>/', views.review_create, name='review_create'),
+
+    
 
 
 

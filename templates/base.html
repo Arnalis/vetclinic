@@ -98,8 +98,10 @@
 
                 <li class="nav-item"><a class="nav-link" href="#">Контакты</a></li>
                 {% if request.user.role == 'doctor' or request.user.is_superuser %}
-                <li class="nav-item">
-                    <a href="{% url 'doctor_dashboard' %}" class="nav-link">Приёмы</a>
+                    <li class="nav-item ms-2">
+                    <a class="btn btn-orange-accent btn-sm" href="{% url 'doctor_dashboard' %}">
+                    <i class="fa-solid fa-calendar-check"></i> Приёмы
+                    </a>
                 </li>
                 {% endif %}
                 

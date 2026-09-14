@@ -109,3 +109,49 @@ body {
     color: #6c757d;
     font-size: 0.85rem;
 }
+
+/* Яркая оранжевая кнопка (для врача — "Приёмы") */
+.btn-orange-accent {
+    background: linear-gradient(180deg, #FFA726 0%, #FB8C00 100%);
+    border: 1px solid #EF6C00;
+    color: #fff;
+    font-weight: 600;
+    border-radius: 50px;             /* Капсульная форма как на референсе */
+    padding: 8px 20px;
+    box-shadow: 0 4px 10px rgba(251, 140, 0, 0.35),
+                inset 0 1px 0 rgba(255, 255, 255, 0.4);   /* Блик сверху */
+    transition: all 0.2s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+/* Блик сверху — эффект "стеклянной" кнопки как на референсе */
+.btn-orange-accent::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 45%;
+    background: linear-gradient(180deg, rgba(255,255,255,0.45), rgba(255,255,255,0));
+    border-radius: 50px 50px 0 0;
+    pointer-events: none;
+}
+
+.btn-orange-accent:hover,
+.btn-orange-accent:focus {
+    background: linear-gradient(180deg, #FB8C00 0%, #EF6C00 100%);
+    color: #fff;
+    box-shadow: 0 6px 14px rgba(239, 108, 0, 0.55),
+                inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    transform: translateY(-1px);
+}
+
+.btn-orange-accent:active {
+    transform: translateY(1px);
+    box-shadow: 0 2px 6px rgba(239, 108, 0, 0.4);
+}
+
+/* Иконка внутри кнопки */
+.btn-orange-accent i {
+    color: #fff;
+    margin-right: 6px;
+}
