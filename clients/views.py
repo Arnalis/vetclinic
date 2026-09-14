@@ -1,50 +1,48 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from .forms import ClientProfileForm
-from users.models import Profiles
-from .models import Clients, Patients
-from appointments.models import Appointments
-from appointments.forms import PatientForm
-from orders.models import Orders, OrderDrugs
-from invoices.models import Invoices
-from pharmacy.models import Drugs
 from django.contrib.postgres.search import TrigramSimilarity
 from django.db.models import Q
-
-#Для авы
 from django.views.decorators.http import require_POST
 from django.http import JsonResponse
+from django.utils import timezone
 
-#Логи
+from .forms import ClientProfileForm
+from .models import Clients, Patients
+
+from users.models import Profiles
+from appointments.models import Appointments, Reviews
+from appointments.forms import PatientForm
+from orders.models import Orders, OrderDrugs, OrderServices
+from invoices.models import Invoices
+from pharmacy.models import Drugs
+
 from logs.utils import log_action
 
-#Рейтинг
-from appointments.models import Reviews  #
 
-
-# Личный кабинет
-
+# ======================== ЛИЧНЫЙ КАБИНЕТ ========================
 
 @login_required
 def profile_view(request):
     profile = Profiles.objects.get_or_create(users_data=request.user)[0]
     client = Clients.objects.get_or_create(profile=profile)[0]
-    
-    appointments = Appointments.objects.filter(patient__client=client).order_by('-appointment_date', '-appointment_time')
-    
+
+    appointments = Appointments.objects.filter(
+        patient__client=client
+    ).order_by('-appointment_date', '-appointment_time')
+
     # Список ID врачей, которым клиент уже оставил отзыв
     reviewed_doctor_ids = list(
         Reviews.objects.filter(client=client).values_list('doctor_id', flat=True)
     )
-    
+
     return render(request, 'account/profile.html', {
         'profile': profile,
         'appointments': appointments,
         'reviewed_doctor_ids': reviewed_doctor_ids,
     })
 
-# Редактирование данных профиля
+
 @login_required
 def edit_profile(request):
     profile = Profiles.objects.get_or_create(users_data=request.user)[0]
@@ -58,41 +56,127 @@ def edit_profile(request):
         form = ClientProfileForm(instance=profile)
     return render(request, 'account/edit_profile.html', {'form': form})
 
-# Отмена записи
-@login_required
-def cancel_appointment(request, appointment_id):
-    appointment = get_object_or_404(Appointments, id=appointment_id, patient__client__profile__users_data=request.user)
-    if appointment.status == 'scheduled':
-        appointment.status = 'cancelled'
-        appointment.save()
-        messages.success(request, 'Запись успешно отменена.')
-    else:
-        messages.error(request, 'Эту запись уже нельзя отменить.')
-       
+
+# ======================== ПРИЁМЫ ========================
 
 @login_required
 def cancel_appointment(request, appointment_id):
-    appointment = get_object_or_404(Appointments, id=appointment_id, patient__client__profile__users_data=request.user)
+    appointment = get_object_or_404(
+        Appointments, id=appointment_id,
+        patient__client__profile__users_data=request.user
+    )
     if appointment.status == 'scheduled':
         appointment.status = 'cancelled'
         appointment.save()
-        # <-- ДОБАВЬТЕ ЭТУ СТРОКУ ВНУТРЬ ФУНКЦИИ:
         log_action(request, f'Клиент отменил запись #{appointment_id}', 'Appointments', appointment_id)
         messages.success(request, 'Запись успешно отменена.')
     else:
         messages.error(request, 'Эту запись уже нельзя отменить.')
     return redirect('profile')
-    
 
 
-#Добавление фото питомца
+@login_required
+def my_appointments(request):
+    """Список приёмов клиента с оплатой."""
+    profile = Profiles.objects.get_or_create(users_data=request.user)[0]
+    client = Clients.objects.get_or_create(profile=profile)[0]
+
+    appointments = Appointments.objects.filter(
+        patient__client=client
+    ).select_related('doctor__profile', 'patient').order_by('-appointment_date', '-appointment_time')
+
+    return render(request, 'account/my_appointments.html', {'appointments': appointments})
+
+
+@login_required
+def pay_appointment(request, appointment_id):
+    """Оплата приёма (симуляция платёжного шлюза)."""
+    profile = Profiles.objects.get_or_create(users_data=request.user)[0]
+    client = Clients.objects.get_or_create(profile=profile)[0]
+
+    # Проверяем, что приём принадлежит клиенту
+    appointment = get_object_or_404(
+        Appointments, id=appointment_id, patient__client=client
+    )
+
+    # Проверки статуса
+    if appointment.status != 'completed':
+        messages.error(request, 'Оплата доступна только после завершения приёма.')
+        return redirect('my_appointments')
+
+    if appointment.payment_status != 'pending_payment':
+        messages.info(request, 'Этот приём не требует оплаты.')
+        return redirect('my_appointments')
+
+    # Если цена ещё не проставлена — берём из стоимости врача
+    if not appointment.service_price or appointment.service_price == 0:
+        appointment.service_price = appointment.doctor.price or 0
+        appointment.save()
+
+    if request.method == 'POST':
+        payment_method = request.POST.get('payment_method', 'card')
+
+        # === СИМУЛЯЦИЯ ПЛАТЁЖНОГО ШЛЮЗА ===
+        # 1. Обновляем статус приёма
+        appointment.payment_status = 'paid'
+        appointment.payment_method = payment_method
+        appointment.paid_at = timezone.now()
+        appointment.save()
+
+        # 2. Создаём Заказ (нужен для связи с чеком Invoice)
+        order = Orders.objects.create(
+            client=client,
+            pharmacist=None,
+            order_date=timezone.now(),
+            total_amount=appointment.service_price,
+            order_status='completed'
+        )
+
+        # 3. Создаём позицию заказа (услуга)
+        OrderServices.objects.create(
+            order=order,
+            service=None,
+            quantity=1,
+            unit_price=appointment.service_price,
+            service_name=f'Приём врача: {appointment.doctor.profile.second_name}',
+            subtotal=appointment.service_price,
+            appointment=appointment
+        )
+
+        # 4. Создаём чек
+        Invoices.objects.create(
+            order=order,
+            discount_amount=0.00,
+            final_amount=appointment.service_price,
+            issue_date=timezone.now().date(),
+            paid_date=timezone.now().date(),
+            status='paid',
+            payment_method=payment_method
+        )
+
+        log_action(
+            request,
+            f'Клиент оплатил приём #{appointment.id} на сумму {appointment.service_price} ₽',
+            'Appointments',
+            appointment.id
+        )
+
+        messages.success(request, 'Оплата прошла успешно! Спасибо.')
+        return redirect('my_appointments')
+
+    return render(request, 'account/pay_appointment.html', {'appointment': appointment})
+
+
+# ======================== ПИТОМЦЫ ========================
+
 @login_required
 def edit_patient(request, patient_id):
-    # Проверяем, что питомец принадлежит текущему пользователю
-    patient = get_object_or_404(Patients, id=patient_id, client__profile__users_data=request.user)
-    
+    patient = get_object_or_404(
+        Patients, id=patient_id,
+        client__profile__users_data=request.user
+    )
+
     if request.method == 'POST':
-        # request.FILES нужен для загрузки фото
         form = PatientForm(request.POST, request.FILES, instance=patient)
         if form.is_valid():
             form.save()
@@ -100,30 +184,34 @@ def edit_patient(request, patient_id):
             return redirect('profile')
     else:
         form = PatientForm(instance=patient)
-        
+
     return render(request, 'patients/edit_patient.html', {'form': form, 'patient': patient})
 
-#Редактировать аватар
+
+# ======================== АВАТАР ========================
+
 @login_required
 @require_POST
 def edit_avatar(request):
     profile = Profiles.objects.get_or_create(users_data=request.user)[0]
-    
+
     if request.FILES.get('avatar'):
         profile.avatar = request.FILES['avatar']
         profile.save()
         return JsonResponse({'status': 'success', 'url': profile.avatar.url})
-    
+
     return JsonResponse({'status': 'error'}, status=400)
 
-# Список заказов клиента
+
+# ======================== МОИ ЗАКАЗЫ (АПТЕКА) ========================
+
 @login_required
 def my_orders(request):
     profile = Profiles.objects.get_or_create(users_data=request.user)[0]
     client = Clients.objects.get_or_create(profile=profile)[0]
-    
+
     orders = Orders.objects.filter(client=client).order_by('-order_date').prefetch_related('items__drug')
-    
+
     query = request.GET.get('q', '').strip()
     if query:
         similar_drug_ids = list(
@@ -131,37 +219,34 @@ def my_orders(request):
                 similarity=TrigramSimilarity('name', query)
             ).filter(similarity__gt=0.15).values_list('id', flat=True)
         )
-        
+
         q_filter = Q(items__drug_id__in=similar_drug_ids)
         q_filter |= Q(items__drug__name__icontains=query)
         if query.isdigit():
             q_filter |= Q(id=int(query))
-        
+
         orders = orders.filter(q_filter).distinct()
-    
+
     status_filter = request.GET.get('status', '').strip()
     if status_filter:
         orders = orders.filter(order_status=status_filter)
-    
+
     return render(request, 'account/my_orders.html', {
         'orders': orders,
         'query': query,
         'status_filter': status_filter,
     })
 
-# Детали конкретного заказа
+
 @login_required
 def order_detail(request, order_id):
     profile = Profiles.objects.get_or_create(users_data=request.user)[0]
     client = Clients.objects.get_or_create(profile=profile)[0]
-    
-    # Проверяем, что заказ принадлежит этому клиенту (иначе - 404)
+
     order = get_object_or_404(Orders, id=order_id, client=client)
     items = OrderDrugs.objects.filter(order=order).select_related('drug')
-    
-    # Ищем связанный чек
     invoice = Invoices.objects.filter(order=order).first()
-    
+
     return render(request, 'account/order_detail.html', {
         'order': order,
         'items': items,
