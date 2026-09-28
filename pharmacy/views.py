@@ -9,6 +9,7 @@ from .models import Drugs, Inventory, StockMovement
 from orders.models import Orders, OrderDrugs, Cart, CartItem
 from clients.models import Clients, Profiles
 from invoices.models import Invoices
+from discounts.services import get_applicable_discounts, calculate_total, apply_discounts_to_invoice, award_bonuses
 
 #Логи
 from logs.utils import log_action
@@ -353,7 +354,6 @@ def stock_write_off(request, inventory_id):
 # Страница оформления заказа
 @login_required
 def checkout(request):
-    # Если у пользователя была корзина в сессии, переносим её в БД
     merge_session_to_db(request.user, request.session.get('cart', {}))
     request.session['cart'] = {}
 
@@ -365,7 +365,7 @@ def checkout(request):
         return redirect('pharmacy_catalog')
 
     cart_items = []
-    total_price = 0
+    cart_total = 0
     for item in items:
         drug = item.drug
         inventory = Inventory.objects.filter(drug=drug).order_by('expiry_date').first()
@@ -374,20 +374,30 @@ def checkout(request):
             return redirect('cart_view')
         
         subtotal = drug.price * item.quantity
-        total_price += subtotal
+        cart_total += subtotal
         cart_items.append({'drug': drug, 'qty': item.quantity, 'subtotal': subtotal})
 
+    # === СКИДКИ ===
+    profile = Profiles.objects.get_or_create(users_data=request.user)[0]
+    client = Clients.objects.get_or_create(profile=profile)[0]
+    
+    promo_code = request.GET.get('promo', '').strip() or request.POST.get('promo_code', '').strip()
+    discounts, error = get_applicable_discounts(client, cart_total, promo_code)
+    
+    total_after_discount, total_discount = calculate_total(cart_total, discounts)
+
     if request.method == 'POST':
-        payment_method = request.POST.get('payment_method', 'card')
+        if error:
+            messages.error(request, error)
+            return redirect(f'/checkout/?promo={promo_code}')
         
-        profile = Profiles.objects.get_or_create(users_data=request.user)[0]
-        client = Clients.objects.get_or_create(profile=profile)[0]
+        payment_method = request.POST.get('payment_method', 'card')
         
         order = Orders.objects.create(
             client=client,
             pharmacist=None,
             order_date=timezone.now(),
-            total_amount=total_price,
+            total_amount=total_after_discount,
             order_status='pending'
         )
 
@@ -404,27 +414,37 @@ def checkout(request):
                 inventory.status = 'low_stock'
             inventory.save()
 
-        # Создаем Чек (Invoice)
-        Invoices.objects.create(
+        # Создаём чек
+        invoice = Invoices.objects.create(
             order=order,
-            discount_amount=0.00,
-            final_amount=total_price,
+            discount_amount=total_discount,
+            final_amount=total_after_discount,
             issue_date=timezone.now(),
             paid_date=timezone.now(),
             status='paid',
             payment_method=payment_method
         )
-
-        # Очищаем корзину в БД
+        
+        # Применяем скидки к чеку
+        apply_discounts_to_invoice(invoice, discounts)
+        
+        # Начисляем бонусы клиенту
+        bonus = award_bonuses(client, total_after_discount)
+        
         cart.items.all().delete()
         
-        messages.success(request, 'Оплата прошла успешно! Заказ сформирован.')
-        log_action(request, f'Оформил и оплатил заказ #{order.id}', 'Orders', order.id) #Логирование
+        messages.success(request, f'Оплата прошла успешно! Вам начислено {bonus:.2f} бонусов.')
         return redirect('order_success', order_id=order.id)
 
     return render(request, 'pharmacy/checkout.html', {
         'cart_items': cart_items,
-        'total_price': total_price
+        'total_price': cart_total,
+        'total_discount': total_discount,
+        'final_price': total_after_discount,
+        'discounts': discounts,
+        'promo_code': promo_code,
+        'error': error,
+        'bonus_balance': client.bonus_balance,
     })
 
 # Страница успешного заказа
