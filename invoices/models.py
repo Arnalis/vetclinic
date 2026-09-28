@@ -9,7 +9,16 @@ class Invoices(models.Model):
         ('issued', 'Выставлен'),
         ('paid', 'Оплачен'),
     ]
-    order = models.ForeignKey(Orders, on_delete=models.CASCADE, db_column='id_order')
+    # Счёт может быть привязан ЛИБО к заказу (аптека), ЛИБО к приёму (клиника)
+    order = models.ForeignKey(
+        Orders, on_delete=models.CASCADE,
+        db_column='id_order', null=True, blank=True
+    )
+    appointment = models.ForeignKey(
+        'appointments.Appointments', on_delete=models.CASCADE,
+        null=True, blank=True, db_column='id_appointment',
+        related_name='invoices', verbose_name='Приём'
+    )
     discount_amount = models.DecimalField(max_digits=8, decimal_places=2, default=0.00)
     final_amount = models.DecimalField(max_digits=8, decimal_places=2)
     issue_date = models.DateField()
@@ -19,9 +28,13 @@ class Invoices(models.Model):
 
     class Meta:
         db_table = 'Invoices'
-
+    
     def __str__(self):
-        return f'Счёт #{self.id} к заказу {self.order.id}'
+        if self.order_id:
+            return f'Счёт #{self.id} к заказу {self.order.id}'
+        elif self.appointment_id:
+            return f'Счёт #{self.id} к приёму {self.appointment.id}'
+        return f'Счёт #{self.id}'
 
 class AppliedDiscounts(models.Model):
     invoice = models.ForeignKey(Invoices, on_delete=models.CASCADE, db_column='id_invoice')

@@ -17,6 +17,12 @@ from orders.models import Orders, OrderDrugs, OrderServices
 from invoices.models import Invoices
 from pharmacy.models import Drugs
 
+from discounts.services import (
+    get_applicable_discounts, calculate_total,
+    apply_discounts_to_invoice, award_bonuses
+)
+from decimal import Decimal
+
 from logs.utils import log_action
 
 
@@ -90,16 +96,14 @@ def my_appointments(request):
 
 @login_required
 def pay_appointment(request, appointment_id):
-    """Оплата приёма (симуляция платёжного шлюза)."""
+    """Оплата приёма с системой скидок."""
     profile = Profiles.objects.get_or_create(users_data=request.user)[0]
     client = Clients.objects.get_or_create(profile=profile)[0]
 
-    # Проверяем, что приём принадлежит клиенту
     appointment = get_object_or_404(
         Appointments, id=appointment_id, patient__client=client
     )
 
-    # Проверки статуса
     if appointment.status != 'completed':
         messages.error(request, 'Оплата доступна только после завершения приёма.')
         return redirect('my_appointments')
@@ -108,64 +112,72 @@ def pay_appointment(request, appointment_id):
         messages.info(request, 'Этот приём не требует оплаты.')
         return redirect('my_appointments')
 
-    # Если цена ещё не проставлена — берём из стоимости врача
     if not appointment.service_price or appointment.service_price == 0:
-        appointment.service_price = appointment.doctor.price or 0
+        appointment.service_price = appointment.doctor.price or Decimal('0.00')
         appointment.save()
 
+    base_amount = appointment.service_price
+
+    # === РАСЧЁТ СКИДОК ===
+    promo_code = request.GET.get('promo', '').strip() or request.POST.get('promo_code', '').strip()
+    discounts, error = get_applicable_discounts(client, base_amount, promo_code)
+    final_amount, total_discount = calculate_total(base_amount, discounts)
+
     if request.method == 'POST':
+        if error:
+            messages.error(request, error)
+            return redirect(f'/appointment/{appointment_id}/pay/?promo={promo_code}')
+
         payment_method = request.POST.get('payment_method', 'card')
 
-        # === СИМУЛЯЦИЯ ПЛАТЁЖНОГО ШЛЮЗА ===
-        # 1. Обновляем статус приёма
+        # 1. Создаём чек, привязанный К ПРИЁМУ
+        invoice = Invoices.objects.create(
+            order=None,
+            appointment=appointment,
+            discount_amount=total_discount,
+            final_amount=final_amount,
+            issue_date=timezone.now().date(),
+            paid_date=timezone.now().date(),
+            status='paid',
+            payment_method=payment_method,
+        )
+
+        # 2. Сохраняем применённые скидки
+        if discounts:
+            apply_discounts_to_invoice(invoice, discounts)
+
+        # 3. Обновляем статус приёма
         appointment.payment_status = 'paid'
         appointment.payment_method = payment_method
         appointment.paid_at = timezone.now()
         appointment.save()
 
-        # 2. Создаём Заказ (нужен для связи с чеком Invoice)
-        order = Orders.objects.create(
-            client=client,
-            pharmacist=None,
-            order_date=timezone.now(),
-            total_amount=appointment.service_price,
-            order_status='completed'
-        )
-
-        # 3. Создаём позицию заказа (услуга)
-        OrderServices.objects.create(
-            order=order,
-            service=None,
-            quantity=1,
-            unit_price=appointment.service_price,
-            service_name=f'Приём врача: {appointment.doctor.profile.second_name}',
-            subtotal=appointment.service_price,
-            appointment=appointment
-        )
-
-        # 4. Создаём чек
-        Invoices.objects.create(
-            order=order,
-            discount_amount=0.00,
-            final_amount=appointment.service_price,
-            issue_date=timezone.now().date(),
-            paid_date=timezone.now().date(),
-            status='paid',
-            payment_method=payment_method
-        )
+        # 4. Начисляем бонусы
+        bonus = award_bonuses(client, final_amount)
 
         log_action(
             request,
-            f'Клиент оплатил приём #{appointment.id} на сумму {appointment.service_price} ₽',
+            f'Клиент оплатил приём #{appointment.id}. Сумма: {final_amount} ₽ (скидка: {total_discount} ₽)',
             'Appointments',
             appointment.id
         )
 
-        messages.success(request, 'Оплата прошла успешно! Спасибо.')
+        messages.success(
+            request,
+            f'Оплата прошла успешно! Скидка: {total_discount:.2f} ₽. Начислено бонусов: {bonus:.2f}'
+        )
         return redirect('my_appointments')
 
-    return render(request, 'account/pay_appointment.html', {'appointment': appointment})
-
+    return render(request, 'account/pay_appointment.html', {
+        'appointment': appointment,
+        'base_amount': base_amount,
+        'total_discount': total_discount,
+        'final_amount': final_amount,
+        'discounts': discounts,
+        'promo_code': promo_code,
+        'error': error,
+        'bonus_balance': client.bonus_balance,
+    })
 
 # ======================== ПИТОМЦЫ ========================
 

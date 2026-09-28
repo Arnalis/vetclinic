@@ -14,15 +14,54 @@
                         Питомец: <strong>{{ appointment.patient.name }}</strong>
                     </p>
 
+                    <!-- Промокод -->
+                    <form method="get" class="mb-3">
+                        <div class="input-group">
+                            <input type="text" name="promo" value="{{ promo_code }}" class="form-control" placeholder="Промокод">
+                            <button type="submit" class="btn btn-outline-success" style="border-color: #2baaa2; color: #2baaa2;">Применить</button>
+                        </div>
+                        {% if error %}<div class="text-danger small mt-1">{{ error }}</div>{% endif %}
+                    </form>
+
+                    <!-- Блок скидок -->
+                    {% if discounts %}
+                        <div class="mb-3">
+                            {% for d in discounts %}
+                                <div class="d-flex justify-content-between small mb-1 text-success">
+                                    <span><i class="fa-solid fa-tag me-1"></i>{{ d.name }}</span>
+                                    <span>−{{ d.amount|floatformat:2 }} ₽</span>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+
+                    <!-- Бонусный баланс -->
+                    <div class="d-flex justify-content-between small text-muted mb-3">
+                        <span><i class="fa-solid fa-coins me-1"></i>Ваши бонусы:</span>
+                        <span class="fw-bold">{{ bonus_balance|floatformat:2 }} ₽</span>
+                    </div>
+
                     <div class="border-top border-bottom py-3 my-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="text-muted">Стоимость услуги:</span>
+                            <span>{{ base_amount|floatformat:2 }} ₽</span>
+                        </div>
+                        {% if total_discount > 0 %}
+                        <div class="d-flex justify-content-between mb-1 text-success">
+                            <span>Скидка:</span>
+                            <span>−{{ total_discount|floatformat:2 }} ₽</span>
+                        </div>
+                        {% endif %}
                         <div class="d-flex justify-content-between">
-                            <span>Стоимость услуги:</span>
-                            <span class="fs-4 fw-bold text-success">{{ appointment.service_price }} ₽</span>
+                            <span class="fw-bold">Итого к оплате:</span>
+                            <span class="fs-4 fw-bold text-success">{{ final_amount|floatformat:2 }} ₽</span>
                         </div>
                     </div>
 
                     <form method="post">
                         {% csrf_token %}
+                        <input type="hidden" name="promo_code" value="{{ promo_code }}">
+
                         <div class="mb-3">
                             <label class="form-label">Способ оплаты:</label>
                             <div class="form-check mb-2">
@@ -47,13 +86,13 @@
 
                         <div class="d-grid gap-2">
                             <button type="submit" class="btn btn-success btn-lg" style="background-color: #2baaa2; border-color: #2baaa2;">
-                                <i class="fa-solid fa-lock me-2"></i> Оплатить {{ appointment.service_price }} ₽
+                                <i class="fa-solid fa-lock me-2"></i> Оплатить {{ final_amount|floatformat:2 }} ₽
                             </button>
                             <a href="{% url 'my_appointments' %}" class="btn btn-outline-secondary">Отмена</a>
                         </div>
 
-                        <p class="text-center text-muted small mt-3">
-                            <i class="fa-solid fa-shield-halved me-1"></i> Демо-режим: реальный платёжный шлюз не подключён.
+                        <p class="text-center text-muted small mt-3 mb-0">
+                            <i class="fa-solid fa-gift me-1"></i> Получите 5% бонусами от суммы заказа
                         </p>
                     </form>
                 </div>
