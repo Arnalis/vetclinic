@@ -14,7 +14,6 @@ from logs.utils import log_action
 
 
 # ======================== АВТООБНОВЛЕНИЕ СТАТУСОВ ========================
-
 def update_statuses():
     """Автоматически меняет статусы приёмов по времени начала/окончания."""
     now = timezone.localtime()
@@ -37,16 +36,13 @@ def update_statuses():
 
 
 # ======================== ПУБЛИЧНЫЕ СТРАНИЦЫ ========================
-
 def home(request):
     services = Services.objects.all()[:6]
     return render(request, 'home.html', {'services': services})
 
-
 def about(request):
     doctors = Doctors.objects.all()
     return render(request, 'about.html', {'doctors': doctors})
-
 
 def doctors_list(request):
     specializations = Doctors.objects.values_list('specialization', flat=True).distinct()
@@ -69,7 +65,6 @@ def doctors_list(request):
 
 
 # ======================== ПИТОМЦЫ И ЗАПИСЬ ========================
-
 @login_required
 def add_patient(request):
     if request.method == 'POST':
@@ -85,7 +80,6 @@ def add_patient(request):
     else:
         form = PatientForm()
     return render(request, 'patients/add_patient.html', {'form': form})
-
 
 @login_required
 def appointment_create(request, doctor_id):
@@ -138,10 +132,8 @@ def appointment_create(request, doctor_id):
 
 
 # ======================== ПАНЕЛЬ ВРАЧА ========================
-
 def is_doctor(user):
     return user.is_authenticated and (user.role == 'doctor' or user.is_superuser)
-
 
 @login_required
 @user_passes_test(is_doctor)
@@ -151,7 +143,6 @@ def doctor_dashboard(request):
         doctor__profile__users_data=request.user
     ).order_by('-appointment_date', '-appointment_time')
     return render(request, 'doctors/dashboard.html', {'appointments': appointments})
-
 
 @login_required
 @user_passes_test(is_doctor)
@@ -192,7 +183,6 @@ def doctor_appointment_detail(request, appointment_id):
 
 
 # ======================== УДАЛЕНИЕ ЗАПИСЕЙ ========================
-
 @login_required
 def delete_appointment(request, appointment_id):
     appointment = get_object_or_404(
@@ -209,7 +199,6 @@ def delete_appointment(request, appointment_id):
 
 
 # ======================== ОТЗЫВЫ О ВРАЧАХ ========================
-
 @login_required
 def review_create(request, appointment_id):
     appointment = get_object_or_404(
@@ -250,3 +239,8 @@ def review_create(request, appointment_id):
         'appointment': appointment,
         'doctor': doctor,
     })
+
+
+# ======================== КОНТАКТЫ ========================
+def contacts(request):
+    return render(request, 'contacts.html')

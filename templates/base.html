@@ -70,48 +70,48 @@
 
             <!-- Меню навигации -->
             <div class="collapse navbar-collapse" id="navbarNav">
-           <ul class="navbar-nav ms-auto mb-2 mb-lg-0 fw-medium">
-                <li class="nav-item"><a class="nav-link active" href="/">Главная</a></li>
-                <li class="nav-item"><a class="nav-link" href="{% url 'about' %}">О клинике</a></li>
-                <li class="nav-item"><a class="nav-link" href="{% url 'doctors_list' %}">Врачи</a></li>
-                <li class="nav-item"><a class="nav-link" href="#">Услуги</a></li>
+                <ul class="navbar-nav ms-auto mb-2 mb-lg-0 fw-medium">
+                    <li class="nav-item"><a class="nav-link active" href="/">Главная</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'about' %}">О клинике</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'doctors_list' %}">Врачи</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#">Услуги</a></li>
 
-                <!-- Ссылка на Аптеку видна всем -->
-                <li class="nav-item"><a class="nav-link" href="{% url 'pharmacy_catalog' %}">Аптека</a></li>
+                    <!-- Ссылка на Аптеку видна всем -->
+                    <li class="nav-item"><a class="nav-link" href="{% url 'pharmacy_catalog' %}">Аптека</a></li>
 
-                <li class="nav-item">
-                    <a class="nav-link position-relative" href="{% url 'cart_view' %}">
-                        <i class="fa-solid fa-cart-shopping"></i> Корзина
-                        {% if cart_count > 0 %}
-                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
-                            {{ cart_count }}
-                        </span>
-                        {% endif %}
-                    </a>
-                </li>
+                    <li class="nav-item">
+                        <a class="nav-link position-relative" href="{% url 'cart_view' %}">
+                            <i class="fa-solid fa-cart-shopping"></i> Корзина
+                            {% if cart_count > 0 %}
+                            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                                {{ cart_count }}
+                            </span>
+                            {% endif %}
+                        </a>
+                    </li>
 
-                <!-- Ссылки для Фармацевта -->
-                {% if user.is_authenticated and user.role == 'pharmacist' or user.role == 'admin' or user.is_superuser %}
-                    <li class="nav-item"><a class="nav-link" href="{% url 'pharmacist_orders' %}">Заказы</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{% url 'pharmacist_inventory' %}">Инвентаризация</a></li>
-                {% endif %}
+                    <!-- Ссылки для Фармацевта -->
+                    {% if user.is_authenticated and user.role == 'pharmacist' or user.role == 'admin' or user.is_superuser %}
+                        <li class="nav-item"><a class="nav-link" href="{% url 'pharmacist_orders' %}">Заказы</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{% url 'pharmacist_inventory' %}">Инвентаризация</a></li>
+                    {% endif %}
 
-                <li class="nav-item"><a class="nav-link" href="#">Контакты</a></li>
-                {% if request.user.role == 'doctor' or request.user.is_superuser %}
-                    <li class="nav-item ms-2">
-                    <a class="btn btn-orange-accent btn-sm" href="{% url 'doctor_dashboard' %}">
-                    <i class="fa-solid fa-calendar-check"></i> Приёмы
-                    </a>
-                </li>
-                {% endif %}
-                
-                <!-- Кнопка админ-панели: показываем ТОЛЬКО если пользователь имеет is_staff=True -->
-                {% if user.is_superuser %}
-                <li class="nav-item ms-3">
-                    <a href="{% url 'admin:index' %}" class="btn btn-outline-success btn-sm">Админ-панель</a>
-                </li>
-                {% endif %}
-            </ul>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'contacts' %}">Контакты</a></li>
+                    {% if request.user.role == 'doctor' or request.user.is_superuser %}
+                        <li class="nav-item ms-2">
+                        <a class="btn btn-orange-accent btn-sm" href="{% url 'doctor_dashboard' %}">
+                        <i class="fa-solid fa-calendar-check"></i> Приёмы
+                        </a>
+                    </li>
+                    {% endif %}
+                    
+                    <!-- Кнопка админ-панели: показываем ТОЛЬКО если пользователь имеет is_staff=True -->
+                    {% if user.is_superuser %}
+                    <li class="nav-item ms-3">
+                        <a href="{% url 'admin:index' %}" class="btn btn-outline-success btn-sm">Админ-панель</a>
+                    </li>
+                    {% endif %}
+                </ul>
             </div>
         </div>
     </nav>

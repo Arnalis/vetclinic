@@ -7,6 +7,8 @@ from clients import views as clients_views
 from pharmacy import views as pharmacy_views
 from orders import views as orders_views
 
+from django.contrib import admin
+
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', views.home, name='home'),
@@ -15,6 +17,9 @@ urlpatterns = [
 
     # О клинике
     path('about/', views.about, name='about'),
+
+    # Контакты
+    path('contacts/', views.contacts, name='contacts'),
 
     # Добавляем маршрут записи
     path('appointment/<int:doctor_id>/', views.appointment_create, name='appointment_create'),
@@ -75,3 +80,8 @@ urlpatterns = [
 
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+
+
+admin.site.site_header = "ВетКлиник – Панель управления"
+admin.site.site_title = "ВетКлиник"
+admin.site.index_title = "Администрирование"
