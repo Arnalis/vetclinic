@@ -10,7 +10,6 @@ class Doctors(models.Model):
     qualification = models.CharField(max_length=50)
     education = models.TextField(blank=True, null=True)
     experience = models.IntegerField()
-    # Добавляем новые поля:
     photo = models.ImageField(upload_to='doctors/', blank=True, null=True, verbose_name='Фото')
     price = models.DecimalField(max_digits=8, decimal_places=2, default=0.00, verbose_name='Стоимость приёма')
 

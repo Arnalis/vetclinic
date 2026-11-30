@@ -27,6 +27,7 @@ urlpatterns = [
     path('patient/<int:patient_id>/edit/', clients_views.edit_patient, name='edit_patient'),
     path('profile/edit/avatar/', clients_views.edit_avatar, name='edit_avatar'),
     path('appointment/<int:appointment_id>/delete/', views.delete_appointment, name='delete_appointment'),
+    path('captcha/', include('captcha.urls')),
 
     # Фармацевт
     path('pharmacy/', pharmacy_views.catalog, name='pharmacy_catalog'),

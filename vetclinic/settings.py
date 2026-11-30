@@ -44,8 +44,8 @@ INSTALLED_APPS = [
     'django.contrib.sites',
     
 
-    # Ваши приложения
-    'users.apps.UsersConfig',          # если у вас есть конфигурация
+    #  APPS
+    'users.apps.UsersConfig',          
     'clients',
     'appointments',
     'pharmacy',
@@ -152,7 +152,7 @@ LOGIN_REDIRECT_URL = '/'          # После входа перебрасыва
 LOGOUT_REDIRECT_URL = '/'
 
 
-# --- Настройки отправки писем (SMTP) --- (GMAIL) (MailServer)
+# SMTP сервер конфиг
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 EMAIL_HOST = 'smtp.gmail.com'
 EMAIL_PORT = 587
@@ -178,7 +178,7 @@ ACCOUNT_EMAIL_VERIFICATION = 'mandatory'
 LOGIN_REDIRECT_URL = '/'
 LOGOUT_REDIRECT_URL = '/'
 
-# Важно для Gmail: включите "Доступ для ненадежных приложений" или сгенерируйте "Пароль приложения" в настройках безопасности Google.
+# для Gmail
 
 # Регистрация и вход (логин)
 ACCOUNT_EMAIL_VERIFICATION = 'mandatory'  # Требовать подтверждение почты
@@ -189,13 +189,20 @@ ACCOUNT_EMAIL_VERIFICATION = 'mandatory'  # Требовать подтверж�
 
 ACCOUNT_FORMS = {
     'signup': 'users.forms.CustomSignupForm',
+    'login': 'users.forms.CustomLoginForm',
 }
+
 
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
 
 STATIC_URL = 'static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
+
+CAPTCHA_LENGTH = 5          # символов на картинке
+CAPTCHA_TIMEOUT = 5         # минут на ввод
+CAPTCHA_FONT_SIZE = 34
+
 
 
 # Мгновенное подтверждение при переходе по ссылке (БЕЗ промежуточной кнопки)

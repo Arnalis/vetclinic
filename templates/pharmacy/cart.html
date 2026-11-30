@@ -80,7 +80,7 @@
 </div>
 
 <script>
-   // Функция для авто-подгонки ширины поля ввода под содержимое
+   // Функция для подгонки ширины поля ввода под содержимое
     function autoSizeInput(input) {
         const span = document.createElement('span');
         span.style.visibility = 'hidden';
@@ -94,7 +94,6 @@
         document.body.removeChild(span);
     }
 
-    // Применяем ко всем полям при загрузке страницы
     document.querySelectorAll('.qty-input').forEach(autoSizeInput);
 
     function updateCart(drugId, qty) {
@@ -121,7 +120,7 @@
                     location.reload();
                 }
             } else {
-                // Если ошибка (например, мало товара), показываем её
+                // Если ошибка - показываем её
                 alert(data.error);
                 location.reload();
             }

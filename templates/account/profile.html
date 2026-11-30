@@ -9,7 +9,7 @@
     <h2 class="mb-5 fw-bold text-center" style="color: #333;">Личный кабинет</h2>
     
     <div class="row g-4">
-        <!-- Левая колонка: Данные аккаунта -->
+        <!--  Данные аккаунта -->
         <div class="col-md-4">
             <div class="card shadow-sm border-0">
                 <div class="card-body text-center p-4">
@@ -139,7 +139,7 @@
     </div>
 </div>
 
-<!-- Модальное окно Discord-стиля -->
+<!-- Модальное окно  -->
 <style>
     .crop-container {
         position: relative;
@@ -153,7 +153,7 @@
         display: block;
         max-width: none; 
     }
-    /* Маска для круга (затемняем всё, что вне круга) */
+    /* Маска для круга */
     .crop-container::after {
         content: '';
         position: absolute;
@@ -168,7 +168,7 @@
         z-index: 10;
     }
 
-    /* ПОЛНОСТЬЮ УБИРАЕМ РАМКУ И КВАДРАТ ОБРЕЗКИ */
+    /* */
     .cropper-crop-box,
     .cropper-view-box {
         border: none !important;
@@ -192,7 +192,7 @@
                 <div class="crop-container mx-auto">
                     <img id="avatar-image" src="">
                 </div>
-                <!-- Ползунок масштабирования (теперь шаг 0.1, max 3.0!) -->
+                <!-- Ползунок масштабирования -->
                 <div class="d-flex align-items-center justify-content-center gap-3 p-4">
                     <i class="fa-solid fa-magnifying-glass-minus text-muted"></i>
                    <input type="range" class="form-range" id="avatar-zoom" min="1" max="4" step="0.01" style="width: 70%;">
@@ -208,7 +208,7 @@
 </div>
 
 
-<!-- Подключаем наш кастомный JS файл -->
+<!-- Подключение файлов -->
 <script src="{% static 'js/cropper.js' %}?v=2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js?ver=2"></script>
 

@@ -10,7 +10,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     const modal = new bootstrap.Modal(modalElement);
     let cropper;
-    let fitScale = 1; // Храним правильно вычисленный начальный масштаб
+    let fitScale = 1; // хранение вычисленного начального масштаба
 
     function getCookie(name) {
         let cookieValue = null;
@@ -46,7 +46,7 @@ document.addEventListener('DOMContentLoaded', function() {
         cropper = new Cropper(image, {
             aspectRatio: 1,
             viewMode: 1, // Фото не выходит за границы
-            dragMode: 'move', // Двигаем фото, а не рамку
+            dragMode: 'move', // фото мув, а не рамки
             autoCropArea: 1,
             guides: false,
             highlight: false,
@@ -56,7 +56,6 @@ document.addEventListener('DOMContentLoaded', function() {
             toggleDragModeOnDblclick: false,
             zoomOnWheel: false,
             ready: function() {
-                // ПРАВИЛЬНО ВЫЧИСЛЯЕМ НАЧАЛЬНЫЙ МАСШТАБ
                 var containerData = cropper.getContainerData(); // 400x400
                 var imageData = cropper.getImageData(); // реальные размеры фото
                 
@@ -65,7 +64,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 var heightRatio = containerData.height / imageData.naturalHeight;
                 fitScale = Math.min(widthRatio, heightRatio);
                 
-                // Устанавливаем начальный зум (фото вписано полностью)
+                // Устанавливаем начальный зум 
                 cropper.zoomTo(fitScale);
                 
                 // Ставим ползунок на "1"
@@ -74,7 +73,7 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 
-    // Ползунок: множитель от 1 до 4, где 1 = вписанное фото
+    // Ползунок: множитель от 1 до 4
     zoomInput.addEventListener('input', function() {
         if (cropper) {
             var multiplier = parseFloat(this.value);

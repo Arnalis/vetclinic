@@ -20,14 +20,14 @@ class ClientProfileForm(forms.ModelForm):
         avatar = self.cleaned_data.get('avatar')
 
         if avatar:
-            # Открываем изображение
+            # Открыть изображение
             img = Image.open(avatar)
 
-            # Если картинка с прозрачностью (PNG), конвертируем в RGB
+            # Если картинка с прозрачностью (форматPNG), конвертировать в RGB
             if img.mode in ('RGBA', 'LA', 'P'):
                 img = img.convert('RGB')
 
-            # Вычисляем центр для квадратной обрезки
+            # Вычислить центр для квадратной обрезки
             width, height = img.size
             min_side = min(width, height)
             left = (width - min_side) / 2
@@ -38,14 +38,14 @@ class ClientProfileForm(forms.ModelForm):
             # Обрезаем по центру
             img = img.crop((left, top, right, bottom))
 
-            # Уменьшаем до 400x400 (идеально для круга)
+            # Уменьшаем до 400x400
             img = img.resize((400, 400), Image.LANCZOS)
 
-            # Сохраняем в буфер
+            # Сохранить в буфер
             buffer = BytesIO()
             img.save(buffer, format='JPEG', quality=90)
             
-            # Генерируем новое имя файла
+            #  Новое имя файла
             filename = f"avatar_{instance.id or 'new'}.jpg"
             instance.avatar.save(filename, ContentFile(buffer.getvalue()), save=False)
 
@@ -55,5 +55,4 @@ class ClientProfileForm(forms.ModelForm):
     
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # Полностью скрываем блок "Currently: ... Clear" у аватара
         self.fields['avatar'].widget.attrs['style'] = 'display:none;'

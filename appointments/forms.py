@@ -30,7 +30,7 @@ class AppointmentForm(forms.ModelForm):
         date = kwargs.pop('date', None)
         super().__init__(*args, **kwargs)
 
-        # Устанавливаем начальное значение даты, чтобы она не стиралась
+        # Начальное значение даты
         if date:
             if isinstance(date, str):
                 try:

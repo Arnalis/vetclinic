@@ -20,7 +20,7 @@ from pharmacy.models import Drugs
 from logs.utils import log_action
 
 
-# ======================== ЛИЧНЫЙ КАБИНЕТ ========================
+#  ЛК
 
 @login_required
 def profile_view(request):
@@ -57,7 +57,7 @@ def edit_profile(request):
     return render(request, 'account/edit_profile.html', {'form': form})
 
 
-# ======================== ПРИЁМЫ ========================
+#  ПРИЁМЫ 
 
 @login_required
 def cancel_appointment(request, appointment_id):
@@ -108,7 +108,7 @@ def pay_appointment(request, appointment_id):
         messages.info(request, 'Этот приём не требует оплаты.')
         return redirect('my_appointments')
 
-    # Если цена ещё не проставлена — берём из стоимости врача
+    # Если цена не проставлена, за изначальное значение взять стоимость приёма у врача
     if not appointment.service_price or appointment.service_price == 0:
         appointment.service_price = appointment.doctor.price or 0
         appointment.save()
@@ -116,14 +116,14 @@ def pay_appointment(request, appointment_id):
     if request.method == 'POST':
         payment_method = request.POST.get('payment_method', 'card')
 
-        # === СИМУЛЯЦИЯ ПЛАТЁЖНОГО ШЛЮЗА ===
+        # Симуляция ПЛАТЁЖНОГО ШЛЮЗА
         # 1. Обновляем статус приёма
         appointment.payment_status = 'paid'
         appointment.payment_method = payment_method
         appointment.paid_at = timezone.now()
         appointment.save()
 
-        # 2. Создаём Заказ (нужен для связи с чеком Invoice)
+        # 2. Создаём Заказ 
         order = Orders.objects.create(
             client=client,
             pharmacist=None,
@@ -167,7 +167,7 @@ def pay_appointment(request, appointment_id):
     return render(request, 'account/pay_appointment.html', {'appointment': appointment})
 
 
-# ======================== ПИТОМЦЫ ========================
+#  ПИТОМЦЫ 
 
 @login_required
 def edit_patient(request, patient_id):
@@ -188,7 +188,7 @@ def edit_patient(request, patient_id):
     return render(request, 'patients/edit_patient.html', {'form': form, 'patient': patient})
 
 
-# ======================== АВАТАР ========================
+#  АВАТАР 
 
 @login_required
 @require_POST
@@ -203,7 +203,7 @@ def edit_avatar(request):
     return JsonResponse({'status': 'error'}, status=400)
 
 
-# ======================== МОИ ЗАКАЗЫ (АПТЕКА) ========================
+#  МОИ ЗАКАЗЫ (Аптечный модуль) 
 
 @login_required
 def my_orders(request):

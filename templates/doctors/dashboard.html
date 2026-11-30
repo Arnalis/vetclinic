@@ -44,7 +44,7 @@
                                 {{ apt.patient.name }}
                             </div>
                         </td>
-                        <td style="max-width: 250px; white-space: normal;">{{ apt.reason }}</td> <!-- Убрали truncatechars и добавили перенос -->
+                        <td style="max-width: 250px; white-space: normal;">{{ apt.reason }}</td> 
                         <td>
                             {% if apt.status == 'scheduled' %}
                                 <span class="badge bg-warning text-dark">Ожидает</span>
