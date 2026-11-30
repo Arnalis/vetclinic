@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load static %}
 
 {% block content %}
 <div class="container py-5">
@@ -22,13 +23,22 @@
 
                         <div class="mb-3">
                             <label for="id_login" class="form-label">Email адрес</label>
-                            <input type="email" name="login" id="id_login" class="form-control" placeholder="Введите ваш email" required>
+                            <input type="email" name="login" id="id_login" class="form-control" placeholder="Введите ваш email" value="{{ form.login.value|default_if_none:'' }}" required>
                         </div>
 
+                        <!-- Поле Пароля с кнопкой -->
                         <div class="mb-3">
                             <label for="id_password" class="form-label">Пароль</label>
-                            <input type="password" name="password" id="id_password" class="form-control" placeholder="Введите пароль" required>
+                            <div class="position-relative">
+                                <input type="password" name="password" id="id_password" class="form-control pe-5" placeholder="Введите пароль" required>
+                                <span class="password-toggle" onclick="togglePassword()">
+                                    <i class="fa-solid fa-eye-slash" id="eyeIcon"></i>
+                                </span>
+                            </div>
                         </div>
+
+                        <!-- Капча -->
+                        {% include 'account/_captcha.html' %}
 
                         <div class="mb-3 form-check">
                             <input type="checkbox" name="remember" id="id_remember" class="form-check-input">
@@ -50,4 +60,8 @@
         </div>
     </div>
 </div>
+
+<!-- JS -->
+<script src="{% static 'js/password-toggle.js' %}"></script>
+<script src="{% static 'js/captcha_controls.js' %}"></script>
 {% endblock %}

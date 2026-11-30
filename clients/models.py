@@ -47,7 +47,6 @@ class Patients(models.Model):
     def __str__(self):
         return f'{self.name}'
         # ({self.species}) 
-        
         # Например: "Бобик (dog)" или просто f'{self.name}'
 
 

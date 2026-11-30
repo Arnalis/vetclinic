@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white py-3">
+                    <h4 class="mb-0 fw-bold text-center" style="color: #2baaa2;">Оставить отзыв</h4>
+                </div>
+                <div class="card-body p-4">
+                    <p class="text-center text-muted mb-4">
+                        Врач: <strong>{{ doctor.profile.second_name }} {{ doctor.profile.first_name }} {{ doctor.profile.middle_name }}</strong><br>
+                        Специальность: <strong>{{ doctor.specialization }}</strong>
+                    </p>
+
+                    <form method="post">
+                        {% csrf_token %}
+
+                        <!--  -->
+                        <div class="mb-4 text-center">
+                            <label class="form-label d-block mb-3 fw-bold">{{ form.rating.label }}</label>
+                            <div class="star-rating-wrapper">
+                                <div class="star-rating">
+                                    {% for radio in form.rating %}
+                                        {{ radio.tag }}
+                                        <label for="{{ radio.id_for_label }}" class="star-label">
+                                            <i class="fa-solid fa-star"></i>
+                                        </label>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            {% if form.rating.errors %}
+                                <div class="text-danger small mt-2">{{ form.rating.errors }}</div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Комментарий -->
+                        <div class="mb-3">
+                            <label for="{{ form.comment.id_for_label }}" class="form-label">{{ form.comment.label }}</label>
+                            {{ form.comment }}
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-success btn-lg" style="background-color: #2baaa2; border-color: #2baaa2;">Отправить отзыв</button>
+                            <a href="{% url 'profile' %}" class="btn btn-outline-secondary">Отмена</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

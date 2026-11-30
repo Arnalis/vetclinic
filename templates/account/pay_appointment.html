@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white py-3">
+                    <h4 class="mb-0 fw-bold text-center" style="color: #2baaa2;">Оплата приёма</h4>
+                </div>
+                <div class="card-body p-4">
+                    <p class="text-muted mb-3">
+                        Врач: <strong>{{ appointment.doctor.profile.second_name }} {{ appointment.doctor.profile.first_name }}</strong><br>
+                        Дата приёма: <strong>{{ appointment.appointment_date }} {{ appointment.appointment_time|default:"" }}</strong><br>
+                        Питомец: <strong>{{ appointment.patient.name }}</strong>
+                    </p>
+
+                    <div class="border-top border-bottom py-3 my-3">
+                        <div class="d-flex justify-content-between">
+                            <span>Стоимость услуги:</span>
+                            <span class="fs-4 fw-bold text-success">{{ appointment.service_price }} ₽</span>
+                        </div>
+                    </div>
+
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label class="form-label">Способ оплаты:</label>
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="radio" name="payment_method" id="pay_card" value="card" checked>
+                                <label class="form-check-label" for="pay_card">
+                                    <i class="fa-regular fa-credit-card me-2"></i> Банковская карта (симуляция)
+                                </label>
+                            </div>
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="radio" name="payment_method" id="pay_cash" value="cash">
+                                <label class="form-check-label" for="pay_cash">
+                                    <i class="fa-solid fa-cash-register me-2"></i> Наличные в клинике
+                                </label>
+                            </div>
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="radio" name="payment_method" id="pay_transfer" value="bank_transfer">
+                                <label class="form-check-label" for="pay_transfer">
+                                    <i class="fa-solid fa-building-columns me-2"></i> Банковский перевод
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-success btn-lg" style="background-color: #2baaa2; border-color: #2baaa2;">
+                                <i class="fa-solid fa-lock me-2"></i> Оплатить {{ appointment.service_price }} ₽
+                            </button>
+                            <a href="{% url 'my_appointments' %}" class="btn btn-outline-secondary">Отмена</a>
+                        </div>
+
+                        <p class="text-center text-muted small mt-3">
+                            <i class="fa-solid fa-shield-halved me-1"></i> Демо-режим: реальный платёжный шлюз не подключён.
+                        </p>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

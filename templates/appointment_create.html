@@ -36,7 +36,6 @@
                             {% endif %}
                         {% endfor %}
 
-                        <!-- КРИТИЧЕСКИ ВАЖНО: Скрытое поле с датой, взятой из GET-запроса -->
                         <input type="hidden" name="appointment_date" value="{{ request.GET.appointment_date }}">
 
                         <!-- Вывод всех ошибок формы -->

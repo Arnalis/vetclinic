@@ -10,7 +10,6 @@ class Doctors(models.Model):
     qualification = models.CharField(max_length=50)
     education = models.TextField(blank=True, null=True)
     experience = models.IntegerField()
-    # Добавляем новые поля:
     photo = models.ImageField(upload_to='doctors/', blank=True, null=True, verbose_name='Фото')
     price = models.DecimalField(max_digits=8, decimal_places=2, default=0.00, verbose_name='Стоимость приёма')
 
@@ -37,6 +36,18 @@ class Appointments(models.Model):
         ('completed', 'Завершён'),
         ('cancelled', 'Отменён'),
     ]
+
+    PAYMENT_STATUS_CHOICES = [
+        ('unpaid', 'Не требует оплаты'),        # до завершения приёма
+        ('pending_payment', 'Ожидает оплаты'),   # приём завершён, ждёт оплаты
+        ('paid', 'Оплачено'),                     # клиент оплатил
+    ]
+
+    PAYMENT_METHOD_CHOICES = [
+        ('card', 'Банковская карта'),
+        ('cash', 'Наличные'),
+        ('bank_transfer', 'Банковский перевод'),
+    ]
     
     patient = models.ForeignKey(Patients, on_delete=models.CASCADE, db_column='id_patient')
     doctor = models.ForeignKey(Doctors, on_delete=models.CASCADE, db_column='id_doctor')
@@ -48,6 +59,21 @@ class Appointments(models.Model):
     status = models.CharField(max_length=20, choices=STATUS_CHOICES)
     reason = models.TextField()
     notes = models.TextField(blank=True, null=True)
+
+    service_price = models.DecimalField(
+    max_digits=8, decimal_places=2, default=0.00,
+    verbose_name='Стоимость услуги'
+    )
+
+    payment_status = models.CharField(
+    max_length=20, choices=PAYMENT_STATUS_CHOICES,
+    default='unpaid', verbose_name='Статус оплаты'
+    )
+    payment_method = models.CharField(
+    max_length=20, choices=PAYMENT_METHOD_CHOICES,
+    blank=True, null=True, verbose_name='Способ оплаты'
+    )
+    paid_at = models.DateTimeField(null=True, blank=True, verbose_name='Дата оплаты')
 
     
 
@@ -85,4 +111,25 @@ class Prescriptions(models.Model):
     class Meta:
         db_table = 'Prescriptions'
 
+
+class Reviews(models.Model):
+    RATING_CHOICES = [(i, str(i)) for i in range(1, 6)]
+
+    doctor = models.ForeignKey(Doctors, on_delete=models.CASCADE, related_name='reviews', verbose_name='Врач')
+    client = models.ForeignKey('clients.Clients', on_delete=models.CASCADE, verbose_name='Клиент')
+    rating = models.PositiveSmallIntegerField(choices=RATING_CHOICES, verbose_name='Оценка')
+    comment = models.TextField(blank=True, null=True, verbose_name='Комментарий')
+    created_at = models.DateTimeField(auto_now_add=True)
+    is_published = models.BooleanField(default=True)
+
+
+    
+
+    class Meta:
+        db_table = 'Reviews'
+        ordering = ['-created_at']
+        unique_together = (('doctor', 'client'),)  # один клиент — один отзыв на врача
+
+    def __str__(self):
+        return f'{self.client} → {self.doctor}: {self.rating}★'
 

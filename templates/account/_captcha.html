@@ -1,0 +1,8 @@
+{# static/js/captcha_controls.js #}
+<div class="mb-3" data-captcha-root data-audio="{{ form.audio_enabled|yesno:'1,0' }}">
+    <label for="{{ form.captcha.id_for_label }}" class="form-label">{{ form.captcha.label }}</label>
+    {{ form.captcha }}
+    {% for error in form.captcha.errors %}
+        <div class="text-danger small">{{ error }}</div>
+    {% endfor %}
+</div>

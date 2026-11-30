@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container py-5">
+    <h2 class="mb-5 fw-bold text-center" style="color: #333;">Мои приёмы</h2>
+
+    {% if appointments %}
+    <div class="card shadow-sm border-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Дата</th>
+                        <th>Врач</th>
+                        <th>Питомец</th>
+                        <th>Стоимость</th>
+                        <th>Статус приёма</th>
+                        <th>Статус оплаты</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for apt in appointments %}
+                    <tr>
+                        <td>{{ apt.appointment_date }} {{ apt.appointment_time|default:"" }}</td>
+                        <td>{{ apt.doctor.profile.second_name }} {{ apt.doctor.profile.first_name }}</td>
+                        <td>{{ apt.patient.name }}</td>
+                        <td class="fw-bold">{{ apt.service_price }} ₽</td>
+                        <td>
+                            {% if apt.status == 'scheduled' %}
+                                <span class="badge bg-info">Запланирован</span>
+                            {% elif apt.status == 'completed' %}
+                                <span class="badge bg-success">Завершён</span>
+                            {% else %}
+                                <span class="badge bg-danger">Отменён</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if apt.payment_status == 'unpaid' %}
+                                <span class="text-muted small">—</span>
+                            {% elif apt.payment_status == 'pending_payment' %}
+                                <span class="badge bg-warning text-dark">Ожидает оплаты</span>
+                            {% else %}
+                                <span class="badge bg-success">Оплачено</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if apt.payment_status == 'pending_payment' %}
+                                <a href="{% url 'pay_appointment' apt.id %}" class="btn btn-sm btn-success" style="background-color: #2baaa2; border-color: #2baaa2;">
+                                    Оплатить
+                                </a>
+                            {% else %}
+                                <span class="text-muted small">—</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% else %}
+    <div class="text-center py-5">
+        <i class="fa-solid fa-stethoscope fa-4x text-muted mb-4"></i>
+        <p class="lead text-muted">У вас пока нет приёмов.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

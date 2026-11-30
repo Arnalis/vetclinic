@@ -15,24 +15,160 @@ body {
     box-shadow: 0 0 0 0.25rem rgba(43, 170, 162, 0.25);
 }
 
-/* Кастомное сообщение об ошибке (серый стиль) */
+/* Кастомное сообщение об ошибке */
 .alert-custom-error {
     background-color: #e9ecef; /* Светло-серый фон */
     color: #343a40;            /* Темно-серый текст */
     border-color: #ced4da;     /* Цвет рамки */
-    border-radius: 0.375rem;   /* Скругление углов, как у Bootstrap */
+    border-radius: 0.375rem;   
 }
 
-/* Поле количества автоматически подстраивается под содержимое */
+
 .qty-input {
     field-sizing: content;
-    min-width: 45px;   /* минимальная ширина, чтобы поле не было слишком узким */
-    max-width: 90px;   /* максимальная ширина, чтобы не растянулось слишком сильно */
+    min-width: 45px;   /* минимальная ширина */
+    max-width: 90px;   /* максимальная ширина*/
 }
 
-/* Убираем стрелки вверх/вниз у input[type=number], если понадобится */
 .qty-input::-webkit-outer-spin-button,
 .qty-input::-webkit-inner-spin-button {
     -webkit-appearance: none;
     margin: 0;
+}
+
+
+
+/* Stars raiting */
+
+
+.star-rating-wrapper {
+    display: flex;
+    justify-content: center;
+}
+
+/* Инвертируем порядок слева-направо */
+.star-rating {
+    display: inline-flex;
+    flex-direction: row-reverse;
+    gap: 8px;
+}
+
+.star-rating input[type="radio"] {
+    display: none;
+}
+
+/* Обычная звезда (серая) */
+.star-rating .star-label {
+    cursor: pointer;
+    font-size: 2.5rem;
+    color: #d1d1d1;
+    transition: color 0.15s ease, transform 0.15s ease;
+    line-height: 1;
+}
+
+/* Увеличение при наведении */
+.star-rating .star-label:hover {
+    transform: scale(1.15);
+}
+
+/* Окрашивание выбранных звёзд и звёзд под курсором */
+.star-rating input[type="radio"]:checked ~ .star-label,
+.star-rating .star-label:hover,
+.star-rating .star-label:hover ~ .star-label {
+    color: #ffc107;
+}
+
+
+/* КОМПАКТНЫЙ РЕЙТИНГ (Карточка врача)*/
+
+
+.doctor-rating {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 4px;
+    font-size: 1rem;
+    margin-bottom: 0.5rem;
+}
+
+.doctor-rating .rating-value {
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: #333;
+}
+
+.doctor-rating .rating-stars-small {
+    color: #ffc107;
+    font-size: 1.1rem;
+    letter-spacing: 1px;
+}
+
+.doctor-rating .rating-count {
+    color: #6c757d;
+    font-size: 0.85rem;
+}
+
+/* Яркая оранжевая кнопка  */
+.btn-orange-accent {
+    background: linear-gradient(180deg, #FFA726 0%, #FB8C00 100%);
+    border: 1px solid #EF6C00;
+    color: #fff;
+    font-weight: 600;
+    border-radius: 50px;             /* Капсульная форма */
+    padding: 8px 20px;
+    box-shadow: 0 4px 10px rgba(251, 140, 0, 0.35),
+                inset 0 1px 0 rgba(255, 255, 255, 0.4);   /* Блик сверху */
+    transition: all 0.2s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+/* Блик сверху  */
+.btn-orange-accent::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 45%;
+    background: linear-gradient(180deg, rgba(255,255,255,0.45), rgba(255,255,255,0));
+    border-radius: 50px 50px 0 0;
+    pointer-events: none;
+}
+
+.btn-orange-accent:hover,
+.btn-orange-accent:focus {
+    background: linear-gradient(180deg, #FB8C00 0%, #EF6C00 100%);
+    color: #fff;
+    box-shadow: 0 6px 14px rgba(239, 108, 0, 0.55),
+                inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    transform: translateY(-1px);
+}
+
+.btn-orange-accent:active {
+    transform: translateY(1px);
+    box-shadow: 0 2px 6px rgba(239, 108, 0, 0.4);
+}
+
+/* Иконка внутри кнопки */
+.btn-orange-accent i {
+    color: #fff;
+    margin-right: 6px;
+}
+
+/* Скрытие/показ пароля при нажатии  */
+.password-toggle {
+    position: absolute;
+    top: 50%;
+    right: 15px;
+    transform: translateY(-50%);
+    cursor: pointer;
+    color: #6c757d;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%; /* Для центрирования */
+}
+
+.password-toggle:hover {
+    color: #2baaa2;
 }
