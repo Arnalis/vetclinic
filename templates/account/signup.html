@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load static %}
 
 {% block content %}
 <div class="container py-5">
@@ -21,16 +22,44 @@
                         {% endif %}
 
                         {% for field in form %}
-                            <div class="mb-3">
-                                <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
+                            {% if field.name == 'website' %}
+                                {# Honeypot: уводим за пределы экрана, человек его не видит #}
+                                <div style="position: absolute; left: -9999px;" aria-hidden="true">
+                                    {{ field }}
+                                </div>
+                            {% elif field.name == 'password1' or field.name == 'password2' %}
+                                {# Поле пароля с кнопкой «показать / скрыть» #}
+                                <div class="mb-3">
+                                    <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
+                                    <div class="position-relative">
+                                        {{ field }}
+                                        <span class="password-toggle" role="button" title="Показать пароль" onclick="toggleSignupPassword('{{ field.auto_id }}', 'eyeIcon_{{ field.name }}')">
+                                            <i class="fa-solid fa-eye-slash" id="eyeIcon_{{ field.name }}"></i>
+                                        </span>
+                                    </div>
+                                    {% if field.help_text %}
+                                        <div class="form-text text-muted small">{{ field.help_text }}</div>
+                                    {% endif %}
+                                    {% for error in field.errors %}
+                                        <div class="text-danger small">{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                            {% elif field.name == 'captcha' %}
+                                {% include 'account/_captcha.html' %}
+                            {% elif field.is_hidden %}
                                 {{ field }}
-                                {% if field.help_text %}
-                                    <div class="form-text text-muted small">{{ field.help_text }}</div>
-                                {% endif %}
-                                {% for error in field.errors %}
-                                    <div class="text-danger small">{{ error }}</div>
-                                {% endfor %}
-                            </div>
+                            {% else %}
+                                <div class="mb-3">
+                                    <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
+                                    {{ field }}
+                                    {% if field.help_text %}
+                                        <div class="form-text text-muted small">{{ field.help_text }}</div>
+                                    {% endif %}
+                                    {% for error in field.errors %}
+                                        <div class="text-danger small">{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
                         {% endfor %}
 
                         <div class="d-grid gap-2">
@@ -46,4 +75,15 @@
         </div>
     </div>
 </div>
+<script src="{% static 'js/captcha_controls.js' %}"></script>
+<script>
+    // Показать / скрыть пароль для полей регистрации 
+    function toggleSignupPassword(inputId, iconId) {
+        var input = document.getElementById(inputId);
+        var icon = document.getElementById(iconId);
+        var show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        icon.className = show ? 'fa-solid fa-eye' : 'fa-solid fa-eye-slash';
+    }
+</script>
 {% endblock %}

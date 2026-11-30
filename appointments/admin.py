@@ -1,6 +1,7 @@
 from django.contrib import admin
 from .models import Doctors, Services, Appointments, MedicalRecords, Prescriptions
-#Оценки
+
+# Рейтинговая система
 from .models import Reviews
 
 @admin.register(Doctors)

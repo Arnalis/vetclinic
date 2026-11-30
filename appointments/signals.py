@@ -7,7 +7,7 @@ from users.models import Notifications
 @receiver(post_save, sender=Appointments)
 def notify_payment_status(sender, instance, created, **kwargs):
     if not created and instance.payment_status == 'pending_payment':
-        # Создаём уведомление пользователю
+        # уведомление пользователю
         Notifications.objects.create(
             users_data=instance.patient.client.profile.users_data,
             title='Приём завершён',
