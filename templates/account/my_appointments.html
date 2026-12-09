@@ -28,8 +28,12 @@
                         <td>
                             {% if apt.status == 'scheduled' %}
                                 <span class="badge bg-info">Запланирован</span>
+                            {% elif apt.status == 'in_progress' %}
+                                <span class="badge bg-primary">Идёт приём</span>
                             {% elif apt.status == 'completed' %}
                                 <span class="badge bg-success">Завершён</span>
+                            {% elif apt.status == 'no_show' %}
+                                <span class="badge bg-secondary">Неявка</span>
                             {% else %}
                                 <span class="badge bg-danger">Отменён</span>
                             {% endif %}

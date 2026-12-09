@@ -6,6 +6,7 @@ from django.db.models import Q
 from django.views.decorators.http import require_POST
 from django.http import JsonResponse
 from django.utils import timezone
+from django.db import transaction
 
 from .forms import ClientProfileForm
 from .models import Clients, Patients
@@ -15,6 +16,8 @@ from appointments.models import Appointments, Reviews
 from appointments.forms import PatientForm
 from orders.models import Orders, OrderDrugs, OrderServices
 from invoices.models import Invoices
+from payments.services import PaymentService
+from appointments.services import update_statuses
 from pharmacy.models import Drugs
 
 from logs.utils import log_action
@@ -24,6 +27,7 @@ from logs.utils import log_action
 
 @login_required
 def profile_view(request):
+    update_statuses()
     profile = Profiles.objects.get_or_create(users_data=request.user)[0]
     client = Clients.objects.get_or_create(profile=profile)[0]
 
@@ -60,15 +64,19 @@ def edit_profile(request):
 #  ПРИЁМЫ 
 
 @login_required
+@require_POST
 def cancel_appointment(request, appointment_id):
     appointment = get_object_or_404(
         Appointments, id=appointment_id,
         patient__client__profile__users_data=request.user
     )
     if appointment.status == 'scheduled':
+        reason = request.POST.get('reason', '').strip() or 'Отменено клиентом'
         appointment.status = 'cancelled'
-        appointment.save()
-        log_action(request, f'Клиент отменил запись #{appointment_id}', 'Appointments', appointment_id)
+        appointment.cancel_reason = reason[:500]
+        appointment.save()   # слот освобождается автоматически, уведомления — в appointments/signals.py
+        log_action(request, f'Клиент отменил запись #{appointment_id}: {reason[:100]}',
+                   'Appointments', appointment_id)
         messages.success(request, 'Запись успешно отменена.')
     else:
         messages.error(request, 'Эту запись уже нельзя отменить.')
@@ -78,6 +86,7 @@ def cancel_appointment(request, appointment_id):
 @login_required
 def my_appointments(request):
     """Список приёмов клиента с оплатой."""
+    update_statuses()
     profile = Profiles.objects.get_or_create(users_data=request.user)[0]
     client = Clients.objects.get_or_create(profile=profile)[0]
 
@@ -90,16 +99,14 @@ def my_appointments(request):
 
 @login_required
 def pay_appointment(request, appointment_id):
-    """Оплата приёма (симуляция платёжного шлюза)."""
+    """Оплата приёма (симуляция платёжного шлюза) через PaymentService."""
     profile = Profiles.objects.get_or_create(users_data=request.user)[0]
     client = Clients.objects.get_or_create(profile=profile)[0]
 
-    # Проверяем, что приём принадлежит клиенту
     appointment = get_object_or_404(
         Appointments, id=appointment_id, patient__client=client
     )
 
-    # Проверки статуса
     if appointment.status != 'completed':
         messages.error(request, 'Оплата доступна только после завершения приёма.')
         return redirect('my_appointments')
@@ -108,63 +115,46 @@ def pay_appointment(request, appointment_id):
         messages.info(request, 'Этот приём не требует оплаты.')
         return redirect('my_appointments')
 
-    # Если цена не проставлена, за изначальное значение взять стоимость приёма у врача
     if not appointment.service_price or appointment.service_price == 0:
         appointment.service_price = appointment.doctor.price or 0
         appointment.save()
 
+    promo_code = (request.POST.get('promo_code') or request.GET.get('promo_code') or '').strip()
+    pricing = PaymentService.preview(client, appointment.service_price, promo_code)
+
     if request.method == 'POST':
-        payment_method = request.POST.get('payment_method', 'card')
+        if promo_code and pricing.promo_error:
+            messages.error(request, pricing.promo_error)
+        else:
+            payment_method = request.POST.get('payment_method', 'card')
+            with transaction.atomic():
+                order = Orders.objects.create(
+                    client=client, pharmacist=None, order_date=timezone.now(),
+                    total_amount=appointment.service_price, order_status='completed')
 
-        # Симуляция ПЛАТЁЖНОГО ШЛЮЗА
-        # 1. Обновляем статус приёма
-        appointment.payment_status = 'paid'
-        appointment.payment_method = payment_method
-        appointment.paid_at = timezone.now()
-        appointment.save()
+                OrderServices.objects.create(
+                    order=order, service=None, quantity=1,
+                    unit_price=appointment.service_price,
+                    service_name=f'Приём врача: {appointment.doctor.profile.second_name}',
+                    subtotal=appointment.service_price, appointment=appointment)
 
-        # 2. Создаём Заказ 
-        order = Orders.objects.create(
-            client=client,
-            pharmacist=None,
-            order_date=timezone.now(),
-            total_amount=appointment.service_price,
-            order_status='completed'
-        )
+                PaymentService.pay(
+                    request, client=client, order=order, subtotal=appointment.service_price,
+                    payment_method=payment_method, promo_code=promo_code,
+                    log_text=f'Клиент оплатил приём #{appointment.id}',
+                    log_model='Appointments', log_id=appointment.id)
 
-        # 3. Создаём позицию заказа (услуга)
-        OrderServices.objects.create(
-            order=order,
-            service=None,
-            quantity=1,
-            unit_price=appointment.service_price,
-            service_name=f'Приём врача: {appointment.doctor.profile.second_name}',
-            subtotal=appointment.service_price,
-            appointment=appointment
-        )
+                appointment.payment_status = 'paid'
+                appointment.payment_method = payment_method
+                appointment.paid_at = timezone.now()
+                appointment.save()
 
-        # 4. Создаём чек
-        Invoices.objects.create(
-            order=order,
-            discount_amount=0.00,
-            final_amount=appointment.service_price,
-            issue_date=timezone.now().date(),
-            paid_date=timezone.now().date(),
-            status='paid',
-            payment_method=payment_method
-        )
+            messages.success(request, 'Оплата прошла успешно! Чек отправлен на почту.')
+            return redirect('my_appointments')
 
-        log_action(
-            request,
-            f'Клиент оплатил приём #{appointment.id} на сумму {appointment.service_price} ₽',
-            'Appointments',
-            appointment.id
-        )
-
-        messages.success(request, 'Оплата прошла успешно! Спасибо.')
-        return redirect('my_appointments')
-
-    return render(request, 'account/pay_appointment.html', {'appointment': appointment})
+    return render(request, 'account/pay_appointment.html', {
+        'appointment': appointment, 'pricing': pricing, 'promo_code': promo_code,
+    })
 
 
 #  ПИТОМЦЫ 

@@ -1,10 +1,12 @@
 from django import forms
+from django.forms import inlineformset_factory
+from django.utils import timezone
 from django.core.exceptions import ValidationError
 from datetime import datetime, timedelta
 from datetime import date as dt_date
 from datetime import time as dt_time
 from clients.models import Clients, Patients
-from .models import MedicalRecords, Appointments
+from .models import MedicalRecords, Appointments, Prescriptions
 
 #Оценки
 from .models import Reviews
@@ -62,7 +64,7 @@ class AppointmentForm(forms.ModelForm):
                 return [('', 'Некорректная дата')]
 
         # Проверка диапазона дат
-        today = dt_date.today()
+        today = timezone.localdate()
         max_date = today + timedelta(days=60)
         if date < today:
             return [('', 'Нельзя выбрать прошедшую дату')]
@@ -83,10 +85,16 @@ class AppointmentForm(forms.ModelForm):
         )
         busy_times = [apt.appointment_time for apt in busy_appointments]
 
+        # на сегодня нельзя выбрать время, которое уже наступило
+        now_time = timezone.localtime().time() if date == today else None
+
         available_slots = []
         current = start_work
         while current + slot_duration <= end_work:
             slot_time = current.time()
+            if now_time is not None and slot_time <= now_time:
+                current += total_slot
+                continue
             if slot_time not in busy_times:
                 available_slots.append(
                     (slot_time.strftime('%H:%M'), slot_time.strftime('%H:%M'))
@@ -105,12 +113,16 @@ class AppointmentForm(forms.ModelForm):
         time_str = cleaned_data.get('appointment_time')
 
         if date:
-            today = dt_date.today()
+            today = timezone.localdate()
             max_date = today + timedelta(days=60)
             if date < today:
                 self.add_error('appointment_date', 'Нельзя записаться на прошедшую дату.')
             if date > max_date:
                 self.add_error('appointment_date', 'Вы можете записаться максимум на 2 месяца вперед.')
+
+        if date and time_str and date == timezone.localdate():
+            if datetime.strptime(time_str, '%H:%M').time() <= timezone.localtime().time():
+                raise ValidationError('Нельзя записаться на время, которое уже прошло.')
 
         if doctor and date and time_str:
             time_obj = datetime.strptime(time_str, '%H:%M').time()
@@ -198,3 +210,36 @@ class ReviewForm(forms.ModelForm):
             }),
         }
         labels = {'comment': 'Комментарий'}
+
+
+class PrescriptionForm(forms.ModelForm):
+    """Рецепт на рецептурный препарат (выписывается врачом при заполнении карты)."""
+    class Meta:
+        model = Prescriptions
+        fields = ['drug', 'dosage', 'frequency', 'duration', 'instructions']
+        labels = {
+            'drug': 'Препарат',
+            'dosage': 'Дозировка',
+            'frequency': 'Кратность приёма',
+            'duration': 'Курс (дней)',
+            'instructions': 'Указания',
+        }
+        widgets = {
+            'drug': forms.Select(attrs={'class': 'form-control'}),
+            'dosage': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '1 таблетка'}),
+            'frequency': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '2 раза в день'}),
+            'duration': forms.NumberInput(attrs={'class': 'form-control', 'min': 1}),
+            'instructions': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'После еды'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        from pharmacy.models import Drugs
+        self.fields['drug'].queryset = Drugs.objects.filter(prescription_required=True).order_by('name')
+        self.fields['drug'].empty_label = 'Выберите препарат'
+
+
+PrescriptionFormSet = inlineformset_factory(
+    MedicalRecords, Prescriptions, form=PrescriptionForm, fk_name='record',
+    extra=1, can_delete=True,
+)

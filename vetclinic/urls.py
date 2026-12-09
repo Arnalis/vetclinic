@@ -6,6 +6,7 @@ from appointments import views
 from clients import views as clients_views
 from pharmacy import views as pharmacy_views
 from orders import views as orders_views
+from users import views as users_views
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -47,17 +48,23 @@ urlpatterns = [
 
     path('orders/', orders_views.pharmacist_orders, name='pharmacist_orders'),
     path('orders/<int:order_id>/', orders_views.pharmacist_order_detail, name='pharmacist_order_detail'),
+    path('orders/<int:order_id>/status/', orders_views.pharmacist_order_status, name='pharmacist_order_status'),
     
     path('inventory/', pharmacy_views.inventory_list, name='pharmacist_inventory'),
     path('inventory/add-new/', pharmacy_views.stock_add_new, name='stock_add_new'),
     path('inventory/<int:inventory_id>/delete/', pharmacy_views.stock_delete, name='stock_delete'),
     path('inventory/<int:inventory_id>/incoming/', pharmacy_views.stock_incoming, name='stock_incoming'),
     path('inventory/<int:inventory_id>/write-off/', pharmacy_views.stock_write_off, name='stock_write_off'),
+    path('inventory/write-off-act/<int:writeoff_id>/', pharmacy_views.writeoff_act, name='writeoff_act'),
     
     path('my-appointments/', clients_views.my_appointments, name='my_appointments'),
     path('appointment/<int:appointment_id>/pay/', clients_views.pay_appointment, name='pay_appointment'),
 
     
+
+     # Уведомления
+    path('notifications/', users_views.notifications_list, name='notifications'),
+    path('notifications/read-all/', users_views.notifications_read_all, name='notifications_read_all'),
 
      # ВРАЧЕБНЫЙ БЛОК
     path('doctor/dashboard/', views.doctor_dashboard, name='doctor_dashboard'),

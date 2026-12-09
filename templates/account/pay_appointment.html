@@ -17,12 +17,25 @@
                     <div class="border-top border-bottom py-3 my-3">
                         <div class="d-flex justify-content-between">
                             <span>Стоимость услуги:</span>
-                            <span class="fs-4 fw-bold text-success">{{ appointment.service_price }} ₽</span>
+                            <span>{{ appointment.service_price }} ₽</span>
+                        </div>
+                        {% if pricing.applied %}
+                        <div class="d-flex justify-content-between text-success small">
+                            <span>Скидка: {{ pricing.applied.description }}</span><span>−{{ pricing.discount_amount }} ₽</span>
+                        </div>
+                        {% endif %}
+                        <div class="d-flex justify-content-between mt-2">
+                            <span>К оплате:</span>
+                            <span class="fs-4 fw-bold text-success">{{ pricing.final_amount }} ₽</span>
                         </div>
                     </div>
 
                     <form method="post">
                         {% csrf_token %}
+                        <div class="mb-3">
+                            <label class="form-label">Промокод (если есть):</label>
+                            <input type="text" name="promo_code" value="{{ promo_code }}" class="form-control">
+                        </div>
                         <div class="mb-3">
                             <label class="form-label">Способ оплаты:</label>
                             <div class="form-check mb-2">
@@ -47,7 +60,7 @@
 
                         <div class="d-grid gap-2">
                             <button type="submit" class="btn btn-success btn-lg" style="background-color: #2baaa2; border-color: #2baaa2;">
-                                <i class="fa-solid fa-lock me-2"></i> Оплатить {{ appointment.service_price }} ₽
+                                <i class="fa-solid fa-lock me-2"></i> Оплатить {{ pricing.final_amount }} ₽
                             </button>
                             <a href="{% url 'my_appointments' %}" class="btn btn-outline-secondary">Отмена</a>
                         </div>

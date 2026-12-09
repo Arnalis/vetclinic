@@ -33,8 +33,10 @@ class Services(models.Model):
 class Appointments(models.Model):
     STATUS_CHOICES = [
         ('scheduled', 'Запланирован'),
+        ('in_progress', 'Идёт приём'),
         ('completed', 'Завершён'),
         ('cancelled', 'Отменён'),
+        ('no_show', 'Неявка'),
     ]
 
     PAYMENT_STATUS_CHOICES = [
@@ -59,6 +61,7 @@ class Appointments(models.Model):
     status = models.CharField(max_length=20, choices=STATUS_CHOICES)
     reason = models.TextField()
     notes = models.TextField(blank=True, null=True)
+    cancel_reason = models.TextField(blank=True, null=True, verbose_name='Причина отмены')
 
     service_price = models.DecimalField(
     max_digits=8, decimal_places=2, default=0.00,
@@ -132,4 +135,5 @@ class Reviews(models.Model):
 
     def __str__(self):
         return f'{self.client} → {self.doctor}: {self.rating}★'
+
 

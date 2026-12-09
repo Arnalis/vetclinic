@@ -60,6 +60,19 @@
                             </div>
                         </div>
 
+                        <div class="mb-3">
+                            <label class="form-label">Промокод (если есть):</label>
+                            <input type="text" name="promo_code" value="{{ promo_code }}" class="form-control" placeholder="Введите промокод">
+                            <div class="form-text">Промокод применяется при нажатии «Оплатить заказ».</div>
+                        </div>
+                        {% if pricing.applied %}
+                        <div class="d-flex justify-content-between text-muted small">
+                            <span>Сумма без скидки:</span><span>{{ subtotal }} ₽</span>
+                        </div>
+                        <div class="d-flex justify-content-between text-success small">
+                            <span>Скидка: {{ pricing.applied.description }}</span><span>−{{ pricing.discount_amount }} ₽</span>
+                        </div>
+                        {% endif %}
                         <div class="border-top pt-3 mb-3">
                             <div class="d-flex justify-content-between">
                                 <span class="text-muted">Итого к оплате:</span>

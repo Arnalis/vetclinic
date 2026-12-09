@@ -40,6 +40,10 @@
                     <strong>{{ user.profiles.first_name|default:user.email }}</strong>!
                 </span>
                 
+                <a href="{% url 'notifications' %}" class="btn btn-outline-light btn-sm position-relative" title="Уведомления">
+                    <i class="fa-regular fa-bell"></i>
+                    {% if unread_count > 0 %}<span class="badge bg-danger position-absolute top-0 start-100 translate-middle rounded-pill">{{ unread_count }}</span>{% endif %}
+                </a>
                 <a href="{% url 'profile' %}" class="btn btn-light btn-sm text-dark">Личный кабинет</a>
                 <a href="{% url 'account_logout' %}" class="btn btn-outline-light btn-sm">Выход</a>
             {% else %}

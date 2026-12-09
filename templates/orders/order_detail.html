@@ -146,6 +146,30 @@
         </div>
     </div>
 
+    {% if order.order_status == 'pending' or order.order_status == 'processing' %}
+    <div class="card shadow-sm border-0 mt-4">
+        <div class="card-body d-flex gap-2 flex-wrap align-items-center">
+            <strong class="me-2">Обработка заказа:</strong>
+            {% if order.order_status == 'pending' %}
+            <form method="post" action="{% url 'pharmacist_order_status' order.id %}">{% csrf_token %}
+                <input type="hidden" name="status" value="processing">
+                <button class="btn btn-info text-white">Взять в обработку</button>
+            </form>
+            {% elif order.order_status == 'processing' %}
+            <form method="post" action="{% url 'pharmacist_order_status' order.id %}">{% csrf_token %}
+                <input type="hidden" name="status" value="completed">
+                <button class="btn btn-success">Выдать клиенту (завершить)</button>
+            </form>
+            {% endif %}
+            <form method="post" action="{% url 'pharmacist_order_status' order.id %}"
+                  onsubmit="return confirm('Отменить заказ? Товар вернётся на склад.')">{% csrf_token %}
+                <input type="hidden" name="status" value="cancelled">
+                <button class="btn btn-outline-danger">Отменить</button>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+
     <!-- Кнопка возврата -->
     <div class="mt-4">
         <a href="{% url 'pharmacist_orders' %}" class="btn btn-outline-secondary">

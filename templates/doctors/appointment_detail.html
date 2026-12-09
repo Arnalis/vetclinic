@@ -53,9 +53,38 @@
                             </div>
                         {% endfor %}
 
+                        <h5 class="mt-4 mb-3 fw-bold">Рецепты на рецептурные препараты</h5>
+                        {% if not rx_drugs_exist %}
+                            <div class="alert alert-warning small">В справочнике нет рецептурных препаратов. Добавьте их в админ-панели: «Препараты» → отметьте «Требуется рецепт».</div>
+                        {% endif %}
+                        {{ formset.management_form }}
+                        {% for pf in formset %}
+                            <div class="border rounded p-3 mb-3 bg-light">
+                                {{ pf.id }}
+                                <div class="row g-2">
+                                    <div class="col-md-6">{{ pf.drug.label_tag }} {{ pf.drug }}</div>
+                                    <div class="col-md-3">{{ pf.dosage.label_tag }} {{ pf.dosage }}</div>
+                                    <div class="col-md-3">{{ pf.frequency.label_tag }} {{ pf.frequency }}</div>
+                                    <div class="col-md-3">{{ pf.duration.label_tag }} {{ pf.duration }}</div>
+                                    <div class="col-md-6">{{ pf.instructions.label_tag }} {{ pf.instructions }}</div>
+                                    {% if pf.instance.pk and not locked %}
+                                    <div class="col-md-3 d-flex align-items-end">
+                                        <div class="form-check">{{ pf.DELETE }} <label class="form-check-label" for="{{ pf.DELETE.id_for_label }}">Удалить рецепт</label></div>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                {% if pf.errors %}<div class="text-danger small mt-2">{{ pf.errors }}</div>{% endif %}
+                            </div>
+                        {% endfor %}
+                        <p class="text-muted small">Оставьте блок пустым, если рецепт не требуется. Чтобы выписать несколько рецептов, сохраните карту и откройте приём повторно (пока он не завершён).</p>
+                        {% if locked %}
+                            <div class="alert alert-secondary mt-3">Приём закрыт — редактирование заблокировано.</div>
+                        {% endif %}
                         <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
                             <a href="{% url 'doctor_dashboard' %}" class="btn btn-outline-secondary">Назад</a>
+                            {% if not locked %}
                             <button type="submit" class="btn btn-success" style="background-color: #2baaa2; border-color: #2baaa2;">Сохранить и завершить прием</button>
+                            {% endif %}
                         </div>
                     </form>
                 </div>

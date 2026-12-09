@@ -88,6 +88,8 @@
                                             <span class="badge bg-primary">Идёт приём</span>
                                         {% elif apt.status == 'completed' %}
                                             <span class="badge bg-success">Завершён</span>
+                                        {% elif apt.status == 'no_show' %}
+                                            <span class="badge bg-secondary">Неявка</span>
                                         {% else %}
                                             <span class="badge bg-danger">Отменён</span>
                                         {% endif %}
@@ -104,7 +106,12 @@
                                     <td>
                                         <div class="d-flex gap-1 flex-wrap">
                                             {% if apt.status == 'scheduled' %}
-                                                <a href="{% url 'cancel_appointment' apt.id %}" class="btn btn-sm btn-outline-danger" onclick="return confirm('Отменить запись?')">✕</a>
+                                                <form method="post" action="{% url 'cancel_appointment' apt.id %}" class="d-inline"
+                                                      onsubmit="var r = prompt('Причина отмены (необязательно):'); if (r === null) { return false; } this.reason.value = r; return true;">
+                                                    {% csrf_token %}
+                                                    <input type="hidden" name="reason" value="">
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger">✕</button>
+                                                </form>
                                             {% endif %}
 
                                             {% if apt.payment_status == 'pending_payment' %}

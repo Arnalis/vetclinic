@@ -41,7 +41,7 @@ class OrderDrugs(models.Model):
 
 class OrderServices(models.Model):
     order = models.ForeignKey(Orders, on_delete=models.CASCADE, db_column='id_order')
-    service = models.ForeignKey(Services, on_delete=models.CASCADE, db_column='id_services')
+    service = models.ForeignKey(Services, on_delete=models.SET_NULL, null=True, blank=True, db_column='id_services')
     quantity = models.IntegerField(default=1)
     unit_price = models.DecimalField(max_digits=8, decimal_places=2)
     service_name = models.CharField(max_length=100)

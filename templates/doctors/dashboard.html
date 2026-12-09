@@ -2,7 +2,14 @@
 
 {% block content %}
 <div class="container py-5">
-    <h2 class="mb-4 fw-bold" style="color: #333;">Мои приемы</h2>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold mb-0" style="color: #333;">Мои приемы {% if not show_all %}— сегодня и далее{% endif %}</h2>
+        {% if show_all %}
+            <a href="{% url 'doctor_dashboard' %}" class="btn btn-sm btn-outline-secondary">Только сегодня и далее</a>
+        {% else %}
+            <a href="{% url 'doctor_dashboard' %}?show=all" class="btn btn-sm btn-outline-secondary">Вся история</a>
+        {% endif %}
+    </div>
     
     {% if appointments %}
     <div class="card shadow-sm border-0">
@@ -48,8 +55,12 @@
                         <td>
                             {% if apt.status == 'scheduled' %}
                                 <span class="badge bg-warning text-dark">Ожидает</span>
+                            {% elif apt.status == 'in_progress' %}
+                                <span class="badge bg-primary">Идёт приём</span>
                             {% elif apt.status == 'completed' %}
                                 <span class="badge bg-success">Завершен</span>
+                            {% elif apt.status == 'no_show' %}
+                                <span class="badge bg-secondary">Неявка</span>
                             {% else %}
                                 <span class="badge bg-danger">Отменен</span>
                             {% endif %}

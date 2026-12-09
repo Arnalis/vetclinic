@@ -63,6 +63,8 @@ class WriteOff(models.Model):
     reason = models.CharField(max_length=20, choices=REASON_CHOICES)
     writeoff_date = models.DateField()
     notes = models.TextField(blank=True, null=True)
+    inventory = models.ForeignKey('Inventory', on_delete=models.SET_NULL, null=True, blank=True,
+                                  verbose_name='Партия')
 
     class Meta:
         db_table = 'Write_Off'
@@ -70,6 +72,7 @@ class WriteOff(models.Model):
 class StockMovement(models.Model):
     MOVEMENT_TYPE_CHOICES = [
         ('incoming', 'Приход'),
+        ('sale', 'Продажа'),
         ('write_off', 'Списание'),
         ('adjustment', 'Корректировка'),
     ]
@@ -81,8 +84,11 @@ class StockMovement(models.Model):
     # Привязка к конкретной записи на складе (какая партия)
     inventory = models.ForeignKey(Inventory, on_delete=models.SET_NULL, null=True, blank=True)
     reason = models.TextField(blank=True, null=True, verbose_name='Причина')
+    order = models.ForeignKey('orders.Orders', on_delete=models.SET_NULL, null=True, blank=True,
+                              verbose_name='Заказ')
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         db_table = 'Stock_Movements'
         ordering = ['-created_at']  # Сначала новые операции
+

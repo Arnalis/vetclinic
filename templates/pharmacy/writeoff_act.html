@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container py-5" style="max-width: 800px;">
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-5">
+            <h3 class="text-center fw-bold mb-1">АКТ СПИСАНИЯ № {{ act.id }}</h3>
+            <p class="text-center text-muted">от {{ act.writeoff_date|date:"d.m.Y" }}</p>
+            <table class="table table-bordered mt-4">
+                <tr><th style="width:35%">Препарат</th><td>{{ act.drug.name }} ({{ act.drug.dosage }})</td></tr>
+                <tr><th>Партия</th><td>{{ act.inventory.batch_number|default:"—" }}{% if act.inventory %}, годен до {{ act.inventory.expiry_date|date:"d.m.Y" }}{% endif %}</td></tr>
+                <tr><th>Количество</th><td>{{ act.quantity }} шт.</td></tr>
+                <tr><th>Основание</th><td>{{ act.get_reason_display }}</td></tr>
+                <tr><th>Комментарий</th><td>{{ act.notes|default:"—" }}</td></tr>
+                <tr><th>Ответственный</th><td>{% if act.pharmacist %}{{ act.pharmacist.profile.second_name }} {{ act.pharmacist.profile.first_name }}{% else %}—{% endif %}</td></tr>
+            </table>
+            <div class="d-flex justify-content-between mt-5 text-muted small">
+                <span>Подпись ответственного: ____________</span>
+                <span>Подпись руководителя: ____________</span>
+            </div>
+            <div class="d-flex gap-2 justify-content-end mt-4 d-print-none">
+                <a href="{% url 'pharmacist_inventory' %}" class="btn btn-outline-secondary">К складу</a>
+                <button onclick="window.print()" class="btn btn-success" style="background-color:#2baaa2;border-color:#2baaa2;">Печать</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

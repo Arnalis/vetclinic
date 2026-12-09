@@ -2,38 +2,17 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib import messages
 from django.utils import timezone
+from django.db import transaction
 from django.db.models import Avg, Count, Q
-from datetime import datetime, timedelta
 
-from .forms import AppointmentForm, PatientForm, MedicalRecordForm, ReviewForm
+from .forms import AppointmentForm, PatientForm, MedicalRecordForm, ReviewForm, PrescriptionFormSet
+from .services import update_statuses
 from .models import Services, Doctors, Appointments, MedicalRecords, Reviews
 from users.models import Profiles
 from clients.models import Clients, Patients
+from pharmacy.models import Drugs
 
 from logs.utils import log_action
-
-
-# ======================== АВТООБНОВЛЕНИЕ СТАТУСОВ ========================
-
-def update_statuses():
-    """Автоматически меняет статусы приёмов по времени начала/окончания."""
-    now = timezone.localtime()
-    appointments = Appointments.objects.filter(status__in=['scheduled', 'in_progress'])
-    for apt in appointments:
-        if apt.appointment_date and apt.appointment_time:
-            duration_minutes = getattr(apt, 'duration', 30) or 30
-            start_dt = timezone.make_aware(
-                datetime.combine(apt.appointment_date, apt.appointment_time)
-            )
-            end_dt = start_dt + timedelta(minutes=duration_minutes)
-
-            if now > end_dt:
-                apt.status = 'completed'
-                apt.save()
-            elif start_dt <= now <= end_dt:
-                apt.status = 'in_progress'
-                apt.save()
-    return appointments
 
 
 # ======================== ПУБЛИЧНЫЕ СТРАНИЦЫ ========================
@@ -73,7 +52,7 @@ def doctors_list(request):
 @login_required
 def add_patient(request):
     if request.method == 'POST':
-        form = PatientForm(request.POST)
+        form = PatientForm(request.POST, request.FILES)
         if form.is_valid():
             profile = Profiles.objects.get_or_create(users_data=request.user)[0]
             client = Clients.objects.get_or_create(profile=profile)[0]
@@ -104,23 +83,26 @@ def appointment_create(request, doctor_id):
         date = request.POST.get('appointment_date')
         post_data = request.POST.copy()
         post_data['doctor'] = doctor_id
-        form = AppointmentForm(post_data, user=request.user, doctor=doctor, date=date)
-        if form.is_valid():
-            appointment = form.save(commit=False)
-            appointment.doctor = doctor
-            appointment.status = 'scheduled'
-            appointment.save()
+        with transaction.atomic():
+            # блокируем строку врача: две одновременные записи на один слот невозможны
+            Doctors.objects.select_for_update().get(pk=doctor.pk)
+            # слот проверяется заново уже под блокировкой (форма: get_available_slots + clean)
+            form = AppointmentForm(post_data, user=request.user, doctor=doctor, date=date)
+            if form.is_valid():
+                appointment = form.save(commit=False)
+                appointment.doctor = doctor
+                appointment.status = 'scheduled'
+                appointment.save()
 
-            log_action(
-                request,
-                f'Клиент записался на приём к врачу {doctor.profile.second_name}',
-                'Appointments',
-                appointment.id
-            )
-            messages.success(request, 'Вы успешно записались на приём!')
-            return redirect('home')
-        else:
-            available_slots = form.fields['appointment_time'].choices if date else []
+                log_action(
+                    request,
+                    f'Клиент записался на приём к врачу {doctor.profile.second_name}',
+                    'Appointments',
+                    appointment.id
+                )
+                messages.success(request, 'Вы успешно записались на приём!')
+                return redirect('home')
+        available_slots = form.fields['appointment_time'].choices if date else []
     else:
         date = request.GET.get('appointment_date')
         patient_id = request.GET.get('patient')
@@ -149,30 +131,63 @@ def doctor_dashboard(request):
     update_statuses()
     appointments = Appointments.objects.filter(
         doctor__profile__users_data=request.user
-    ).order_by('-appointment_date', '-appointment_time')
-    return render(request, 'doctors/dashboard.html', {'appointments': appointments})
+    ).select_related('patient__client__profile')
+
+    show_all = request.GET.get('show') == 'all'
+    if not show_all:
+        # расписание на сегодня (и предстоящие); завершённые за сегодня тоже видны
+        appointments = appointments.filter(appointment_date__gte=timezone.localdate())
+    appointments = appointments.order_by('appointment_date', 'appointment_time') if not show_all \
+        else appointments.order_by('-appointment_date', '-appointment_time')
+    return render(request, 'doctors/dashboard.html', {'appointments': appointments, 'show_all': show_all})
+
+
+LOCKED_STATUSES = ('completed', 'cancelled', 'no_show')
 
 
 @login_required
 @user_passes_test(is_doctor)
 def doctor_appointment_detail(request, appointment_id):
+    update_statuses()
     appointment = get_object_or_404(
         Appointments,
         id=appointment_id,
         doctor__profile__users_data=request.user
     )
+    # Открытие карты = клиент пришёл (защита от автоматической «Неявки»)
     record, created = MedicalRecords.objects.get_or_create(appointment=appointment)
+    locked = appointment.status in LOCKED_STATUSES
 
     if request.method == 'POST':
+        if locked:
+            messages.error(request, 'Приём уже закрыт: редактирование медицинской карты заблокировано.')
+            return redirect('doctor_appointment_detail', appointment_id=appointment.id)
+
         form = MedicalRecordForm(request.POST, instance=record)
-        if form.is_valid():
-            form.save()
-            appointment.status = 'completed'
-            # Автоматически выставляем статус "Ожидает оплаты"
-            if appointment.payment_status == 'unpaid':
-                appointment.payment_status = 'pending_payment'
-                appointment.service_price = appointment.doctor.price or 0
-            appointment.save()
+        formset = PrescriptionFormSet(request.POST, instance=record)
+        if form.is_valid() and formset.is_valid():
+            with transaction.atomic():
+                record = form.save()
+
+                today = timezone.localdate()
+                for rx in formset.save(commit=False):
+                    rx.record = record
+                    rx.issued_date = today
+                    rx.save()
+                for rx in formset.deleted_objects:
+                    rx.delete()
+
+                items = record.medical_record_references.select_related('drug')
+                record.prescriptions = '; '.join(
+                    f'{p.drug.name} {p.dosage}, {p.frequency}, {p.duration} дн.' for p in items)
+                record.save(update_fields=['prescriptions'])
+
+                appointment.status = 'completed'
+                # Автоматически выставляем статус "Ожидает оплаты"
+                if appointment.payment_status == 'unpaid':
+                    appointment.payment_status = 'pending_payment'
+                    appointment.service_price = appointment.doctor.price or 0
+                appointment.save()
 
             log_action(
                 request,
@@ -184,10 +199,21 @@ def doctor_appointment_detail(request, appointment_id):
             return redirect('doctor_dashboard')
     else:
         form = MedicalRecordForm(instance=record)
+        formset = PrescriptionFormSet(instance=record)
+
+    if locked:
+        for f in form.fields.values():
+            f.disabled = True
+        for pf in formset.forms:
+            for f in pf.fields.values():
+                f.disabled = True
 
     return render(request, 'doctors/appointment_detail.html', {
         'form': form,
+        'formset': formset,
         'appointment': appointment,
+        'locked': locked,
+        'rx_drugs_exist': Drugs.objects.filter(prescription_required=True).exists(),
     })
 
 
